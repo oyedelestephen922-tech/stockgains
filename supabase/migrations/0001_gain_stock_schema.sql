@@ -1,4 +1,4 @@
--- Gain Stock database schema
+-- Stock Gains database schema
 -- Run in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Column names are snake_case versions of the TypeScript models in src/lib/types.ts.
 

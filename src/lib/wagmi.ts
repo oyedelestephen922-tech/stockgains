@@ -26,7 +26,7 @@ export const wagmiConfig = createConfig({
       ? [walletConnect({
           projectId: wcProjectId,
           showQrModal: true,
-          metadata: { name: "Gain Stock", description: "Set your gain. Take profit automatically.", url: siteUrl, icons: [`${siteUrl}/icon.svg`] },
+          metadata: { name: "Stock Gains", description: "Set your gain. Take profit automatically.", url: siteUrl, icons: [`${siteUrl}/icon.svg`] },
         })]
       : []),
   ],

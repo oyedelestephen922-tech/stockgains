@@ -11,7 +11,7 @@ import { activeChain, shortAddress } from "@/lib/chains";
 import type { AmountMode, GainOrder, Stock } from "@/lib/types";
 import { useGainStore } from "@/store/gain-store";
 import { useToast } from "@/store/toast-provider";
-import { portfolioService } from "@/services";
+import { portfolioService, stockService } from "@/services";
 import {
   estimatedProceeds, percentFromTarget, potentialGain, sharesFromAmount, targetFromPercent,
 } from "@/lib/gain-math";
@@ -293,7 +293,7 @@ function SelectedStock({ stock, compact }: { stock: Stock; compact?: boolean }) 
       </div>
       <div className="text-right">
         <p className="font-semibold tabular">{formatUSD(stock.price)}</p>
-        <p className="flex items-center justify-end gap-1 text-xs text-muted"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-primary" />Live demo price</p>
+        <p className="flex items-center justify-end gap-1 text-xs text-muted"><span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-primary" />{stockService.source.simulated ? "Simulated price" : "Live price"}</p>
       </div>
     </div>
   );

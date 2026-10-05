@@ -2,20 +2,11 @@ import { ArrowDownRight, ArrowUpRight, Check, RotateCcw } from "lucide-react";
 import type { GainOrderStatus, Stock } from "@/lib/types";
 import { cn, formatPercent } from "@/lib/utils";
 
+/** Real company logo when a data provider supplies one; otherwise nothing. */
 export function StockAvatar({ stock, size = 40 }: { stock: Pick<Stock, "symbol" | "image">; size?: number }) {
-  if (stock.image) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={stock.image} alt="" width={size} height={size} className="rounded-xl" />;
-  }
-  return (
-    <span
-      className="inline-flex shrink-0 items-center justify-center rounded-xl border border-border bg-bg font-display font-semibold"
-      style={{ width: size, height: size, fontSize: size * 0.28 }}
-      aria-hidden
-    >
-      {stock.symbol.slice(0, 4)}
-    </span>
-  );
+  if (!stock.image) return null;
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={stock.image} alt="" width={size} height={size} className="shrink-0 rounded-xl" />;
 }
 
 export function Change({ value, className }: { value: number; className?: string }) {

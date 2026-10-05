@@ -100,9 +100,11 @@ export function GainStoreProvider({ children }: { children: React.ReactNode }) {
     setReady(false);
     (async () => {
       try {
-        const [q, s] = await Promise.all([stockService.listQuotes(), loadUserData(user.id)]);
+        const q = await stockService.listQuotes(); // prices first: the sample portfolio is built around them
         if (!alive) return;
         setQuotes(q);
+        const s = await loadUserData(user.id);
+        if (!alive) return;
         if (s?.theme) setTheme(s.theme);
         setReady(true);
       } catch (e) {

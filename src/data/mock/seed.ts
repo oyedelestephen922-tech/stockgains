@@ -22,16 +22,21 @@ export interface SeedData {
   settings: UserSettings[];
 }
 
-export function buildSeed(userId: string): SeedData {
+/**
+ * @param priceOf current price lookup, so the sample orders sit sensibly around
+ * today's real prices (targets above the market, history below it).
+ */
+export function buildSeed(userId: string, priceOf: (symbol: string) => number | undefined = () => undefined): SeedData {
   const r = rng(42);
   const bySymbol = Object.fromEntries(MOCK_STOCK_CATALOG.map((s) => [s.symbol, s]));
+  const px = (symbol: string) => priceOf(symbol) ?? bySymbol[symbol].basePrice;
 
   const positions: Position[] = [
-    { symbol: "NVDA", shares: 10, cost: 118.4 },
-    { symbol: "AAPL", shares: 15, cost: 211.2 },
-    { symbol: "TSLA", shares: 5, cost: 232.9 },
-    { symbol: "MSFT", shares: 4, cost: 396.5 },
-    { symbol: "META", shares: 3, cost: 541.0 },
+    { symbol: "NVDA", shares: 10, cost: round2(px("NVDA") * 0.9) },
+    { symbol: "AAPL", shares: 15, cost: round2(px("AAPL") * 0.93) },
+    { symbol: "TSLA", shares: 5, cost: round2(px("TSLA") * 0.94) },
+    { symbol: "MSFT", shares: 4, cost: round2(px("MSFT") * 0.95) },
+    { symbol: "META", shares: 3, cost: round2(px("META") * 0.94) },
   ].map((p, i) => ({
     id: `pos_seed_${i}`,
     userId,
@@ -42,11 +47,12 @@ export function buildSeed(userId: string): SeedData {
     openedAt: daysAgo(60 - i * 6),
   }));
 
+  // entry just under today's price; every target sits above the market
   const open: [string, number, number, number][] = [
-    ["NVDA", 6, 128.9, 8],
-    ["AAPL", 10, 226.1, 5],
-    ["META", 2, 560.4, 10],
-    ["TSLA", 5, 244.0, 15],
+    ["NVDA", 6, round2(px("NVDA") * 0.985), 8],
+    ["AAPL", 10, round2(px("AAPL") * 0.99), 5],
+    ["META", 2, round2(px("META") * 0.985), 10],
+    ["TSLA", 5, round2(px("TSLA") * 0.98), 15],
   ];
   const gainOrders: GainOrder[] = open.map(([symbol, shares, entry, pct], i) => {
     const created = daysAgo(4 - i, 3);
@@ -70,7 +76,7 @@ export function buildSeed(userId: string): SeedData {
   const symbols = ["NVDA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "COIN", "TSLA"];
   for (let i = 0; i < 14; i++) {
     const symbol = symbols[Math.floor(r() * symbols.length)];
-    const base = bySymbol[symbol].basePrice * (0.82 + r() * 0.14);
+    const base = px(symbol) * (0.82 + r() * 0.14);
     const pct = [5, 5, 8, 10, 10, 12, 15, 20][Math.floor(r() * 8)];
     const shares = Math.max(1, Math.round(r() * 8));
     const entry = round2(base);
@@ -125,8 +131,8 @@ export function buildSeed(userId: string): SeedData {
     stockId: bySymbol.GOOGL.id,
     symbol: "GOOGL",
     amount: 4,
-    entryPrice: 158.2,
-    targetPrice: 189.84,
+    entryPrice: round2(px("GOOGL") * 0.95),
+    targetPrice: round2(px("GOOGL") * 0.95 * 1.2),
     targetPercentage: 20,
     status: "cancelled",
     createdAt: daysAgo(20),
@@ -150,7 +156,7 @@ export function buildSeed(userId: string): SeedData {
     {
       id: "ntf_welcome",
       userId,
-      title: "Welcome to Gain Stock",
+      title: "Welcome to Stock Gains",
       body: "You're in demo mode. Prices are simulated and no real trades are placed.",
       read: false,
       createdAt: daysAgo(0, 1),

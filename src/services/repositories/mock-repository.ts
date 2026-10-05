@@ -1,10 +1,12 @@
 // DEMO STORAGE — persists to localStorage so the demo survives refreshes.
 // This is a development stand-in for the database, not a production store.
 import { buildSeed } from "@/data/mock/seed";
+import { getMarketDataProvider } from "@/services/providers/market-data";
 import type { CollectionName, Entity, Repository } from "./types";
 
 type DB = Record<CollectionName, Entity[]>;
-const KEY = (userId: string) => `gs:db:v1:${userId}`;
+// v2: sample data now follows real prices; older demo data is discarded
+const KEY = (userId: string) => `gs:db:v2:${userId}`;
 const memory = new Map<string, DB>();
 
 function load(userId: string): DB {
@@ -18,7 +20,8 @@ function load(userId: string): DB {
     db = null;
   }
   if (!db) {
-    const seed = buildSeed(userId);
+    const market = getMarketDataProvider();
+    const seed = buildSeed(userId, (s) => market.priceOf(s));
     db = { ...seed, snapshots: [] } as unknown as DB;
   }
   memory.set(userId, db);

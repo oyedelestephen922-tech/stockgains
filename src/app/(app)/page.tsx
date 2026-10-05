@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useGainStore } from "@/store/gain-store";
 import { useAuth } from "@/store/auth-provider";
-import { analyticsService } from "@/services";
+import { analyticsService, stockService } from "@/services";
 import { GAIN_PRESETS, targetFromPercent } from "@/lib/gain-math";
 import { activeChain } from "@/lib/chains";
 import { cn, formatSignedUSD, formatUSD } from "@/lib/utils";
@@ -52,7 +52,7 @@ export default function HomePage() {
               <span className="block">You take <span className="text-primary">the gain.</span></span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-              Choose a stock, set your profit target, and Gain Stock triggers your take-profit order the moment the target is reached.
+              Choose a stock, set your profit target, and Stock Gains triggers your take-profit order the moment the target is reached.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/gain-orders/new" className={buttonVariants({ size: "lg" })}>Set a gain</Link>
@@ -74,7 +74,7 @@ export default function HomePage() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Live stocks</h2>
-            <p className="mt-1 text-sm text-muted">Tap a preset to set your gain. {isGuest ? "Prices are a simulated demo feed." : ""}</p>
+            <p className="mt-1 text-sm text-muted">Tap a preset to set your gain. {stockService.source.simulated ? "Prices are a simulated demo feed." : "Real-time prices from IEX via Alpaca."}</p>
           </div>
           <Link href="/stocks" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">All stocks <ArrowRight className="h-4 w-4" /></Link>
         </div>
@@ -179,7 +179,7 @@ export default function HomePage() {
       <section className="border-t border-border">
         <div className={cn(wrap, "grid gap-px py-14 sm:grid-cols-3")}>
           {[
-            ["Your keys stay yours", "Gain Stock never asks for a seed phrase. Your wallet signs each order."],
+            ["Your keys stay yours", "Stock Gains never asks for a seed phrase. Your wallet signs each order."],
             ["Signing is free", "Approving a gain order costs no gas and moves no funds."],
             ["Targets aren't promises", "Prices move both ways. If a target is never reached, nothing sells."],
           ].map(([t, b]) => (
@@ -204,11 +204,11 @@ export default function HomePage() {
         <div className={cn(wrap, "flex flex-col gap-4 py-8 text-xs text-muted md:flex-row md:items-center")}>
           <div className="flex items-center gap-2.5">
             <SGLogo size={24} duration={6} />
-            <span className="font-display font-semibold text-fg">GAIN STOCK</span>
+            <span className="font-display font-semibold text-fg">STOCK GAINS</span>
             <span>Stocks in. Gains out.</span>
           </div>
           <p className="md:ml-auto md:max-w-xl md:text-right">
-            Independent software, not affiliated with Robinhood or any stock issuer. Prices can move either way; a target may never be reached. Nothing here is investment advice. This build uses simulated prices and execution.
+            Independent software, not affiliated with Robinhood or any stock issuer. Prices can move either way; a target may never be reached. Nothing here is investment advice. Order execution in this build is simulated.
           </p>
         </div>
       </footer>

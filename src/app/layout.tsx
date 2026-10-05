@@ -6,8 +6,8 @@ import { Providers } from "./providers";
 import { themeInitScript } from "@/store/theme-provider";
 
 export const metadata: Metadata = {
-  title: { default: "Gain Stock — Set your gain. Take profit automatically.", template: "%s · Gain Stock" },
-  description: "Choose a stock, set your profit target, and let Gain Stock trigger your take-profit order when the target is reached.",
+  title: { default: "Stock Gains — Set your gain. Take profit automatically.", template: "%s · Stock Gains" },
+  description: "Choose a stock, set your profit target, and let Stock Gains trigger your take-profit order when the target is reached.",
   icons: { icon: "/icon.svg" },
 };
 

@@ -1,4 +1,4 @@
-// Execution adapter. Gain Stock does NOT place real trades in this codebase.
+// Execution adapter. Stock Gains does NOT place real trades in this codebase.
 // Connect a brokerage or on-chain router by implementing `ExecutionEngine`
 // and returning it from `getExecutionEngine()`.
 // In production, triggering must run server-side (see supabase/functions/gain-watcher).

@@ -163,7 +163,7 @@ export function ConnectWalletModal({ open, onClose }: { open: boolean; onClose: 
       <p className="mt-5 text-xs leading-relaxed text-muted">
         No wallet yet? Install <a className="font-semibold text-fg underline" href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a className="font-semibold text-fg underline" href="https://rabby.io" target="_blank" rel="noreferrer">Rabby</a>.
         {!walletConnectEnabled && " On a phone, open this site inside your wallet app's built-in browser."}
-        {" "}Gain Stock never asks for your seed phrase.
+        {" "}Stock Gains never asks for your seed phrase.
       </p>
     </Dialog>
   );

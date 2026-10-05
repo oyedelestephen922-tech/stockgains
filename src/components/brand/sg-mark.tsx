@@ -4,7 +4,7 @@ import { useId } from "react";
 
 export type SGTone = "red" | "black";
 
-export function SGMark({ tone = "red", size = 40, className, title = "Gain Stock" }: { tone?: SGTone; size?: number; className?: string; title?: string }) {
+export function SGMark({ tone = "red", size = 40, className, title = "Stock Gains" }: { tone?: SGTone; size?: number; className?: string; title?: string }) {
   const id = useId().replace(/:/g, "");
   const tile = tone === "red" ? "rgb(var(--primary))" : "rgb(var(--ink))";
   const edge = tone === "red" ? "transparent" : "rgb(var(--ink-edge) / 0.4)";

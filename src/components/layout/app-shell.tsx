@@ -42,9 +42,9 @@ function TopNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Gain Stock home">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Stock Gains home">
           <SGLogo size={32} />
-          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">GAIN STOCK</span>
+          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">STOCK GAINS</span>
         </Link>
 
         <nav className="ml-2 hidden items-center gap-0.5 lg:flex" aria-label="Main">
@@ -249,7 +249,7 @@ function PreviewBanner() {
   if (!isMock()) return null;
   return (
     <div className="border-b border-dashed border-border bg-surface/60 px-5 py-2 text-center text-xs text-muted">
-      Demo mode: prices are simulated and no real orders are placed.
+      {stockService.source.simulated ? "Demo mode: prices are simulated and no real orders are placed." : "Live prices. Order execution is still simulated, so no real trades are placed."}
     </div>
   );
 }

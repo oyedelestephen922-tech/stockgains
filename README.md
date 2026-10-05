@@ -1,4 +1,4 @@
-# Gain Stock
+# Stock Gains
 
 **Stocks in. Gains out.** Pick a stock, set your target gain, and let the take-profit order trigger when the target is reached.
 
@@ -56,6 +56,39 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 
 ---
 
+## Real stock prices (Alpaca, free)
+
+Without keys the site uses a clearly labelled **simulated** price feed. To show **real prices**:
+
+1. Sign up free at https://alpaca.markets (email only; works from any country). A "paper" account is all you need.
+2. In the Alpaca dashboard, open **API Keys** (right side of the Home page) and click **Generate New Keys**. Copy the **Key ID** and **Secret Key** (the secret is shown only once).
+3. Add them as environment variables:
+   - **Locally:** create a file called `.env.local` in the project folder with
+     ```
+     ALPACA_API_KEY_ID=your-key-id
+     ALPACA_API_SECRET_KEY=your-secret-key
+     ```
+     then restart `npm run dev`.
+   - **On Vercel:** Settings → Environment Variables → add both, then Redeploy.
+
+The keys are only used by the app's server routes (`/api/market/quotes`, `/api/market/bars`), never sent to the browser, and `.env.local` is ignored by Git. The free plan gives real-time prices from the IEX exchange (very close to the full market price) and refreshes every 15 seconds; prices only move while the US market is open.
+
+## Real stock prices (Alpaca)
+
+Prices come from **Alpaca Market Data** through this app's own server routes (`/api/market/quotes`, `/api/market/bars`), so your keys are never sent to visitors' browsers. Without keys, the app uses a clearly labelled simulated feed.
+
+1. Sign up free at https://alpaca.markets with your email (a **Paper** account is enough and is available worldwide).
+2. In the Alpaca dashboard, open **API Keys → Generate New Keys** and copy the **Key ID** and **Secret Key**.
+3. **On your computer:** create a file named `.env.local` in the project folder containing:
+   ```
+   ALPACA_API_KEY_ID=your_key_id
+   ALPACA_API_SECRET_KEY=your_secret_key
+   ```
+   then restart `npm run dev`. (`.env.local` is in `.gitignore`, so it never goes to GitHub.)
+4. **On Vercel:** Settings → Environment Variables → add the same two names and values → Redeploy.
+
+The free plan gives real-time prices from the IEX exchange (very close to the full-market price for big stocks like these) and refreshes every 15 seconds while the page is open. Prices only move while the market trades; the top bar shows whether the NYSE is open.
+
 ## Wallet connection (Robinhood Chain)
 
 The **Connect wallet** button (top right of the dashboard) works with any browser wallet: MetaMask, Rabby, Coinbase Wallet, Brave and others are detected automatically. Each gain order is **signed by the connected wallet** before it activates. Signing is free and moves no funds.
@@ -92,7 +125,7 @@ src/
     analytics-service, user-service, auth-service (wallet sign-in), activity-service
     wallet-service.ts  Order-signing message + friendly wallet errors
     providers/
-      market-data.ts   ← plug in a real price feed here
+      market-data.ts   Live (Alpaca) + simulated price feeds, picked automatically
       execution.ts     ← plug in a real brokerage here
     repositories/      Mock (browser) or Supabase storage, same interface
   store/               React state: auth, theme, toasts, gain store
