@@ -19,6 +19,7 @@ import { Change, StockAvatar } from "@/components/gain/bits";
 import { Sparkline } from "@/components/charts/sparkline";
 import { GainsChart } from "@/components/charts/gains-chart";
 import { CountUp } from "@/components/feedback/count-up";
+import { MeetGainsSection } from "@/components/landing/meet-gains-section";
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
 
@@ -68,6 +69,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* MEET $GAINS TOKEN & CONTRACT */}
+      <MeetGainsSection />
 
       {/* LIVE STOCKS */}
       <section className={cn(wrap, "py-14")}>

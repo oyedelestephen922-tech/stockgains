@@ -7,7 +7,7 @@ export const NAV_ITEMS = [
   { href: "/gain-orders", label: "Gain Orders", icon: Target },
   { href: "/wells", label: "Wells (Earn)", icon: TrendingUp },
   { href: "/borrow", label: "Borrow Desk", icon: BarChart3 },
-  { href: "/token", label: "Meet $GAINS", icon: Activity },
+  { href: "/#token", label: "Meet $GAINS", icon: Activity },
 ] as const;
 
 export const SETTINGS_ITEM = { href: "/settings", label: "Settings", icon: Settings } as const;
