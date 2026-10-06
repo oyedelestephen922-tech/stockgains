@@ -2,6 +2,7 @@
   "network": "Robinhood Chain Mainnet",
   "chainId": 4663,
   "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "gains": "0x82a73A735Bb6BeAD41c2E226465b2CB810C8D983",
   "oracle": "0x682B61FA98AeD1F4Ef183789c2135dbB41C1d9fC",
   "drawdownRetire": "0x7bB85a5c856B50D2648f0Cf15E55358A68a75FCC",
   "feeRouter": "0x80537E2506727a6561accF154579C3f2D9527f21",

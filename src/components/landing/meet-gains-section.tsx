@@ -17,8 +17,7 @@ import {
   ExternalLink,
   Layers,
 } from "lucide-react";
-import { activeChain } from "@/lib/chains";
-import { buttonVariants } from "@/components/ui/button";
+import { activeChain, explorerAddressUrl } from "@/lib/chains";
 import { cn } from "@/lib/utils";
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
@@ -33,7 +32,7 @@ export function MeetGainsSection() {
   const [copiedStatus, setCopiedStatus] = useState(false);
   const [copiedRetire, setCopiedRetire] = useState(false);
 
-  const officialCA = "TBA - Launching Soon on Robinhood Chain";
+  const officialCA = "0x82a73A735Bb6BeAD41c2E226465b2CB810C8D983";
   const retireAddress = "0x7bB85a5c856B50D2648f0Cf15E55358A68a75FCC";
 
   const handleCopyCA = () => {
@@ -61,7 +60,7 @@ export function MeetGainsSection() {
         <div className="flex flex-col items-center text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3.5 py-1 text-xs font-semibold text-primary">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Protocol Token Teaser</span>
+            <span>Official Protocol Token</span>
           </div>
           <h2 className="mt-4 text-balance text-3xl font-extrabold tracking-tight sm:text-5xl">
             Meet <span className="text-primary">$GAINS</span>
@@ -74,41 +73,52 @@ export function MeetGainsSection() {
         {/* VERIFIED CONTRACT ADDRESS NOTICE BOX */}
         <motion.div
           {...reveal}
-          className="mt-10 overflow-hidden rounded-2xl border border-amber-500/30 bg-surface/80 p-6 shadow-sm backdrop-blur-md"
+          className="mt-10 overflow-hidden rounded-2xl border border-primary/30 bg-surface/80 p-6 shadow-sm backdrop-blur-md"
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
                 <ShieldCheck className="h-5 w-5" />
               </div>
               <div className="space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-fg">Official Token Contract Address (CA)</span>
-                  <span className="rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-500">
-                    Mainnet Verification
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-500">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Robinhood Chain Mainnet
                   </span>
                 </div>
                 <p className="max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
-                  The official $GAINS token is launching natively on Robinhood Chain. Beware of impostor tokens on DEXs.
-                  The verified CA and official pool will be published here and announced through official channels.
+                  The official $GAINS ERC-20 token is live on Robinhood Chain Mainnet (Chain ID 4663). Use the verified
+                  contract address below to inspect or add $GAINS to your wallet.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center gap-2 rounded-xl border border-border bg-bg/90 px-4 py-2 font-mono text-xs text-muted shadow-inner">
-                <span className="h-2 w-2 animate-pulse rounded-full bg-amber-400" />
-                <span className="font-semibold text-amber-500">[ LAUNCH COMING SOON ]</span>
+              <div className="flex items-center gap-2 rounded-xl border border-border bg-bg/95 px-3.5 py-2 font-mono text-xs text-fg shadow-inner">
+                <span className="select-all font-semibold sm:hidden">{officialCA.slice(0, 10)}...{officialCA.slice(-8)}</span>
+                <span className="hidden select-all font-semibold sm:inline">{officialCA}</span>
               </div>
               <button
                 type="button"
                 onClick={handleCopyCA}
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-fg active:scale-95"
-                title="Copy Status"
+                title="Copy Contract Address"
               >
                 {copiedStatus ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
                 <span>{copiedStatus ? "Copied" : "Copy CA"}</span>
               </button>
+              <a
+                href={explorerAddressUrl(officialCA)}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-fg"
+                title="View on Blockscout Explorer"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span className="hidden sm:inline">Explorer</span>
+              </a>
             </div>
           </div>
         </motion.div>
@@ -189,7 +199,14 @@ export function MeetGainsSection() {
                   <span>Burner: {retireAddress.slice(0, 6)}...{retireAddress.slice(-4)}</span>
                   {copiedRetire ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3" />}
                 </button>
-                <span className="text-[11px] text-muted">Robinhood Chain (4663)</span>
+                <a
+                  href={explorerAddressUrl(retireAddress)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-muted hover:text-fg hover:underline"
+                >
+                  Robinhood Chain (4663)
+                </a>
               </div>
             </motion.div>
           </div>
@@ -198,7 +215,7 @@ export function MeetGainsSection() {
         {/* UPCOMING $GAINS UTILITIES */}
         <div className="mt-16">
           <div className="text-center sm:text-left">
-            <h3 className="text-2xl font-bold sm:text-3xl">Upcoming $GAINS Utilities</h3>
+            <h3 className="text-2xl font-bold sm:text-3xl">Protocol $GAINS Utilities</h3>
             <p className="mt-1 max-w-2xl text-sm text-muted">
               Built with utility, protocol governance, and direct value accrual from Day 1.
             </p>
@@ -242,8 +259,8 @@ export function MeetGainsSection() {
         <motion.div {...reveal} className="mt-16 rounded-2xl border border-border bg-surface p-8 backdrop-blur">
           <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
             <div>
-              <h3 className="text-xl font-bold text-fg">Tokenomics Preview</h3>
-              <p className="mt-1 text-sm text-muted">Fair community distribution on Robinhood Chain Mainnet.</p>
+              <h3 className="text-xl font-bold text-fg">Tokenomics & Distribution</h3>
+              <p className="mt-1 text-sm text-muted">Verified token distribution on Robinhood Chain Mainnet.</p>
             </div>
             <div className="flex flex-wrap gap-2.5 text-xs font-mono text-muted">
               <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
@@ -252,6 +269,10 @@ export function MeetGainsSection() {
               </div>
               <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
                 <span className="text-muted">Ticker:</span> <span className="font-bold text-primary">$GAINS</span>
+              </div>
+              <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
+                <span className="text-muted">CA:</span>{" "}
+                <span className="font-bold text-fg">{officialCA.slice(0, 6)}...{officialCA.slice(-4)}</span>
               </div>
               <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
                 <span className="text-muted">Standard:</span> <span className="font-bold text-fg">ERC-20</span>
