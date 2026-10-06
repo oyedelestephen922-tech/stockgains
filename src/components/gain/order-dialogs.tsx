@@ -10,10 +10,13 @@ import { Input, Label } from "@/components/ui/input";
 import { GainSetter } from "./gain-setter";
 import { formatUSD, round2 } from "@/lib/utils";
 
+import { useVault } from "@/hooks/use-vault";
+
 export type OrderDialogKind = "target" | "amount" | "cancel" | null;
 
 export function OrderDialogs({ order, kind, onClose }: { order: GainOrder | null; kind: OrderDialogKind; onClose: () => void }) {
   const { stocks, positions, orders, updateTarget, updateAmount, cancelOrder } = useGainStore();
+  const { cancelOrderOnChain, busy: vaultBusy, statusMessage: vaultStatus } = useVault();
   const toast = useToast();
   const [target, setTarget] = useState(0);
   const [shares, setShares] = useState("");
@@ -34,6 +37,13 @@ export function OrderDialogs({ order, kind, onClose }: { order: GainOrder | null
     try { await fn(); toast({ title: msg }); onClose(); }
     catch (e) { setError(e instanceof Error ? e.message : "Something went wrong."); }
     finally { setBusy(false); }
+  };
+
+  const handleCancel = async () => {
+    if (order.onChainOrderId) {
+      await cancelOrderOnChain(order.onChainOrderId);
+    }
+    await cancelOrder(order);
   };
 
   return (
@@ -58,12 +68,17 @@ export function OrderDialogs({ order, kind, onClose }: { order: GainOrder | null
 
       <Dialog open={kind === "cancel"} onClose={onClose} title="Cancel gain order?">
         <p className="text-sm text-muted">
-          {order.symbol} will stop being watched for {formatUSD(order.targetPrice)}. Your shares stay in your portfolio.
+          {order.onChainOrderId ? (
+            <>Cancelling Vault Order #{order.onChainOrderId} will withdraw your {order.symbol} shares from the Robinhood Chain Vault escrow directly back to your wallet.</>
+          ) : (
+            <>{order.symbol} will stop being watched for {formatUSD(order.targetPrice)}. Your shares stay in your portfolio.</>
+          )}
         </p>
+        {vaultStatus && <p className="mt-2 text-xs text-primary animate-pulse">{vaultStatus}</p>}
         {error && <p className="mt-3 text-sm text-primary">{error}</p>}
         <div className="mt-6 flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onClose}>Keep order</Button>
-          <Button variant="secondary" className="flex-1" loading={busy} onClick={() => run(() => cancelOrder(order), "Gain order cancelled")}>Cancel order</Button>
+          <Button variant="secondary" className="flex-1" loading={busy || vaultBusy} onClick={() => run(handleCancel, "Gain order cancelled and refunded")}>Cancel order</Button>
         </div>
       </Dialog>
     </>

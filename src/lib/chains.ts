@@ -19,11 +19,12 @@ export const robinhoodChainTestnet = defineChain({
   testnet: true,
 });
 
-/** Which network the app targets. Defaults to testnet so nothing touches real funds by accident. */
+/** Which network the app targets. Defaults to Robinhood Chain Mainnet (Chain ID 4663). */
 export const activeChain =
-  process.env.NEXT_PUBLIC_CHAIN === "mainnet" ? robinhoodChain : robinhoodChainTestnet;
+  process.env.NEXT_PUBLIC_CHAIN === "testnet" ? robinhoodChainTestnet : robinhoodChain;
 
 export const TESTNET_FAUCET = "https://faucet.testnet.chain.robinhood.com";
 
 export const shortAddress = (a?: string) => (a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "");
 export const explorerAddressUrl = (a: string) => `${activeChain.blockExplorers.default.url}/address/${a}`;
+export const explorerTxUrl = (tx: string) => `${activeChain.blockExplorers.default.url}/tx/${tx}`;

@@ -20,5 +20,7 @@ export const MOCK_STOCK_CATALOG: CatalogEntry[] = [
   { id: "stk_amzn", symbol: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer", basePrice: 186.5, previousClose: 185.2, volatility: 0.0014 },
   { id: "stk_meta", symbol: "META", name: "Meta Platforms, Inc.", sector: "Communication", basePrice: 572.3, previousClose: 566.7, volatility: 0.0016 },
   { id: "stk_googl", symbol: "GOOGL", name: "Alphabet Inc.", sector: "Communication", basePrice: 165.8, previousClose: 166.4, volatility: 0.0013 },
+  { id: "stk_pltr", symbol: "PLTR", name: "Palantir Technologies", sector: "Technology", basePrice: 42.5, previousClose: 41.8, volatility: 0.0028 },
+  { id: "stk_spy", symbol: "SPY", name: "SPDR S&P 500 ETF", sector: "Financials", basePrice: 575.0, previousClose: 573.5, volatility: 0.0008 },
   { id: "stk_coin", symbol: "COIN", name: "Coinbase Global, Inc.", sector: "Financials", basePrice: 198.7, previousClose: 194.1, volatility: 0.003 },
 ];

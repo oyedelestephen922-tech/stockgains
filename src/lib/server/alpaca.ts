@@ -2,18 +2,38 @@
 // API keys are never sent to the browser.
 // Free plan: real-time IEX prices, 200 requests/min. Sign up: https://alpaca.markets
 import "server-only";
+import fs from "node:fs";
+import path from "node:path";
+
+function getEnvKey(name: string): string {
+  if (process.env[name]) return process.env[name]!;
+  try {
+    const envPath = path.resolve(process.cwd(), "contracts/.env");
+    if (fs.existsSync(envPath)) {
+      const content = fs.readFileSync(envPath, "utf-8");
+      const match = content.match(new RegExp(`^${name}=(.*)$`, "m"));
+      if (match && match[1]) {
+        return match[1].trim().replace(/^["']|["']$/g, "");
+      }
+    }
+  } catch {
+    // Ignore read errors
+  }
+  return "";
+}
 
 const BASE = process.env.ALPACA_DATA_URL || "https://data.alpaca.markets";
-const KEY = process.env.ALPACA_API_KEY_ID || "";
-const SECRET = process.env.ALPACA_API_SECRET_KEY || "";
 const FEED = process.env.ALPACA_FEED || "iex"; // "sip" needs a paid plan
 
-export const alpacaConfigured = () => Boolean(KEY && SECRET);
+export const alpacaConfigured = () =>
+  Boolean(getEnvKey("ALPACA_API_KEY_ID") && getEnvKey("ALPACA_API_SECRET_KEY"));
 
 async function get<T>(path: string, params: Record<string, string>): Promise<T> {
+  const key = getEnvKey("ALPACA_API_KEY_ID");
+  const secret = getEnvKey("ALPACA_API_SECRET_KEY");
   const url = `${BASE}${path}?${new URLSearchParams({ ...params, feed: FEED })}`;
   const res = await fetch(url, {
-    headers: { "APCA-API-KEY-ID": KEY, "APCA-API-SECRET-KEY": SECRET, accept: "application/json" },
+    headers: { "APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret, accept: "application/json" },
     cache: "no-store",
   });
   if (!res.ok) throw new Error(`Alpaca ${res.status}: ${(await res.text()).slice(0, 200)}`);

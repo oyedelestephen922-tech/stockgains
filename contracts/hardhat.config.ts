@@ -4,7 +4,10 @@ import * as dotenv from "dotenv";
 
 dotenv.config();
 
-const DEPLOYER_PRIVATE_KEY = process.env.DEPLOYER_PRIVATE_KEY || "0x0000000000000000000000000000000000000000000000000000000000000001";
+const rawKey = process.env.DEPLOYER_PRIVATE_KEY?.trim() || "";
+const DEPLOYER_PRIVATE_KEY = rawKey
+  ? (rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`)
+  : "0x0000000000000000000000000000000000000000000000000000000000000001";
 
 const config: HardhatUserConfig = {
   solidity: {
@@ -24,7 +27,7 @@ const config: HardhatUserConfig = {
       accounts: [DEPLOYER_PRIVATE_KEY],
     },
     robinhoodMainnet: {
-      url: "https://rpc.mainnet.chain.robinhood.com",
+      url: process.env.RPC_URL || process.env.ROBINHOOD_MAINNET_RPC || "https://rpc.mainnet.chain.robinhood.com",
       chainId: 4663,
       accounts: [DEPLOYER_PRIVATE_KEY],
     },
