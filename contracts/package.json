@@ -9,6 +9,7 @@
     "deploy:testnet": "hardhat run scripts/deploy.ts --network robinhoodTestnet",
     "keeper:testnet": "hardhat run scripts/keeper.ts --network robinhoodTestnet",
     "deploy:mainnet": "hardhat run scripts/deploy-mainnet.ts --network robinhoodMainnet",
+    "deploy:stonkwell": "hardhat run scripts/deploy-stonkwell.ts --network robinhoodMainnet",
     "keeper:mainnet": "hardhat run scripts/keeper.ts --network robinhoodMainnet"
   },
   "devDependencies": {
