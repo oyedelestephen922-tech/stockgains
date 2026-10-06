@@ -1,36 +1,47 @@
 {
-  "network": "Robinhood Chain Testnet",
-  "chainId": 46630,
-  "vault": "0x0B306BF915C4d645ff596e518fAf3F9669b97016",
-  "oracle": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
-  "router": "0x0DCd1Bf9A1b36cE34237eEaFef220932846BCD82",
-  "usdc": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+  "network": "Robinhood Chain Mainnet",
+  "chainId": 4663,
+  "vault": "0x1f82849D4F82E99FCf707b6A80DA16D9EC84fE67",
+  "oracle": "0x682B61FA98AeD1F4Ef183789c2135dbB41C1d9fC",
+  "router": "0x18f996cFE11b6ad7FFC7293D29823b4a34583778",
+  "usdc": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "keeper": "0xe40ab9d23e32c506aa0967c3f1ca94b4c4991a68",
   "tokens": {
+    "TSLA": {
+      "symbol": "TSLA",
+      "name": "Tesla Tokenized",
+      "address": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d"
+    },
     "NVDA": {
-      "symbol": "tNVDA",
+      "symbol": "NVDA",
       "name": "NVIDIA Tokenized",
-      "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512"
+      "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"
     },
     "AAPL": {
-      "symbol": "tAAPL",
+      "symbol": "AAPL",
       "name": "Apple Tokenized",
-      "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0"
+      "address": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9"
     },
-    "TSLA": {
-      "symbol": "tTSLA",
-      "name": "Tesla Tokenized",
-      "address": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9"
+    "PLTR": {
+      "symbol": "PLTR",
+      "name": "Palantir Tokenized",
+      "address": "0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A"
     },
-    "MSFT": {
-      "symbol": "tMSFT",
-      "name": "Microsoft Tokenized",
-      "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9"
+    "META": {
+      "symbol": "META",
+      "name": "Meta Tokenized",
+      "address": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35"
     },
-    "AMZN": {
-      "symbol": "tAMZN",
-      "name": "Amazon Tokenized",
-      "address": "0x5FC8d32690cc91D4c39d9d3abcBD16989F875707"
+    "GOOGL": {
+      "symbol": "GOOGL",
+      "name": "Alphabet Tokenized",
+      "address": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3"
+    },
+    "SPY": {
+      "symbol": "SPY",
+      "name": "SPDR S&P 500 Tokenized",
+      "address": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C"
     }
   },
-  "deployedAt": "2026-10-06T09:06:27.704Z"
+  "deployedAt": "2026-10-06T11:04:46.141Z"
 }

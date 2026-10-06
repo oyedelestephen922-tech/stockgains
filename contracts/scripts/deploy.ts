@@ -58,6 +58,17 @@ async function main() {
     }
   }
 
+  // Authorize separate Keeper Wallet in Oracle if provided
+  const rawKeeperKey = process.env.KEEPER_PRIVATE_KEY?.trim();
+  let keeperAddress: string | null = null;
+  if (rawKeeperKey) {
+    const formattedKeeperKey = rawKeeperKey.startsWith("0x") ? rawKeeperKey : `0x${rawKeeperKey}`;
+    const keeperWallet = new ethers.Wallet(formattedKeeperKey);
+    keeperAddress = keeperWallet.address;
+    console.log(`Authorizing separate Keeper Wallet in Oracle: ${keeperAddress}`);
+    await oracle.setKeeper(keeperAddress, true);
+  }
+
   // 3. Deploy Swap Router
   console.log("\n3. Deploying Mock Swap Router...");
   const MockSwapRouter = await ethers.getContractFactory("MockSwapRouter");
@@ -92,6 +103,7 @@ async function main() {
     oracle: oracleAddress,
     router: routerAddress,
     usdc: usdcAddress,
+    keeper: keeperAddress,
     tokens: Object.fromEntries(
       Object.entries(tokens).map(([k, v]) => [k, { symbol: v.symbol, name: v.name, address: v.address }])
     ),

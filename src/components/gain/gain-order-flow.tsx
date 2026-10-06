@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, Check, Wallet, AlertTriangle } from "lucide-react";
+import { ArrowLeft, Check, Wallet, AlertTriangle, ExternalLink, Sparkles } from "lucide-react";
 import { useSignMessage, useSwitchChain } from "wagmi";
 import { useWalletStatus, ConnectWalletModal } from "@/components/wallet/connect-wallet";
 import { walletService } from "@/services/wallet-service";
-import { activeChain, shortAddress } from "@/lib/chains";
+import { activeChain, shortAddress, explorerTxUrl } from "@/lib/chains";
+import { useVault } from "@/hooks/use-vault";
 import type { AmountMode, GainOrder, Stock } from "@/lib/types";
 import { useGainStore } from "@/store/gain-store";
 import { useToast } from "@/store/toast-provider";
@@ -41,6 +42,13 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
   const { signMessageAsync } = useSignMessage();
   const { switchChain, isPending: switching } = useSwitchChain();
   const [walletModal, setWalletModal] = useState(false);
+  const {
+    isVaultConfigured,
+    createOrderOnChain,
+    claimFaucet,
+    busy: vaultBusy,
+    statusMessage: vaultStatus,
+  } = useVault();
 
   useEffect(() => {
     if (initialSymbol && !stockId) {
@@ -96,15 +104,39 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
     setError(null);
     try {
       const input = { stockId: stock.id, symbol: stock.symbol, shares, entryPrice: entry, targetPrice: target };
-      // The connected wallet signs the exact order. No gas, no funds moved.
-      let signature: string;
-      try {
-        signature = await signMessageAsync({ message: walletService.buildOrderAuthorization(input, wallet.address, uid("n")) });
-      } catch (e) {
-        setError(walletService.describeError(e));
-        return;
+      let onChainOrderId: number | null = null;
+      let txHash: string | null = null;
+      let signature: string | null = null;
+
+      if (isVaultConfigured && !wallet.wrongNetwork) {
+        try {
+          const res = await createOrderOnChain({
+            symbol: stock.symbol,
+            shares,
+            targetPriceUSD: target,
+          });
+          onChainOrderId = res.onChainOrderId;
+          txHash = res.txHash;
+        } catch (contractErr) {
+          setError(contractErr instanceof Error ? contractErr.message : "On-chain vault transaction failed.");
+          return;
+        }
+      } else {
+        try {
+          signature = await signMessageAsync({ message: walletService.buildOrderAuthorization(input, wallet.address, uid("n")) });
+        } catch (e) {
+          setError(walletService.describeError(e));
+          return;
+        }
       }
-      const order = await createOrder({ ...input, walletAddress: wallet.address, authorizationSignature: signature });
+
+      const order = await createOrder({
+        ...input,
+        walletAddress: wallet.address,
+        authorizationSignature: signature ?? undefined,
+        onChainOrderId,
+        txHash,
+      });
       setCreated(order);
       setStep(4);
       toast({ title: "Gain order active", body: `${stock.symbol} will take profit at ${formatUSD(order.targetPrice)}.` });
@@ -151,6 +183,28 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
           {step === 1 && stock && (
             <div>
               <SelectedStock stock={stock} />
+              {isVaultConfigured && wallet.isConnected && (
+                <div className="mt-3 flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-xs">
+                  <span className="flex items-center gap-1.5 text-muted">
+                    <Sparkles className="h-3.5 w-3.5 text-primary" /> Testnet shares faucet
+                  </span>
+                  <button
+                    type="button"
+                    disabled={vaultBusy}
+                    onClick={async () => {
+                      try {
+                        await claimFaucet(stock.symbol, 25);
+                        toast({ title: "Testnet shares minted", body: `Minted 25 testnet ${stock.symbol} to your wallet.` });
+                      } catch (e) {
+                        toast({ title: "Faucet failed", body: e instanceof Error ? e.message : "Error" });
+                      }
+                    }}
+                    className="font-semibold text-primary hover:underline disabled:opacity-50"
+                  >
+                    Claim 25 Test {stock.symbol}
+                  </button>
+                </div>
+              )}
               <Segmented
                 className="mt-5 w-full"
                 value={mode}
@@ -226,11 +280,17 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                 <span className="flex-1">
                   {!wallet.isConnected ? "Connect a wallet to sign this order"
                     : wallet.wrongNetwork ? `Switch your wallet to ${activeChain.name}`
-                    : <>Signing with <span className="font-semibold tabular">{shortAddress(wallet.address)}</span> on {activeChain.name}</>}
+                    : isVaultConfigured
+                      ? <>Vault Escrow: <span className="font-semibold tabular">{shortAddress(wallet.address)}</span> on {activeChain.name}</>
+                      : <>Signing with <span className="font-semibold tabular">{shortAddress(wallet.address)}</span> on {activeChain.name}</>}
                 </span>
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
-                When {stock.symbol} trades at or above {formatUSD(target)}, a take-profit sell for {shares} shares is triggered. Fills can differ from the target, and the price may never reach it. The order stays active until it triggers or you cancel it. Your wallet signs to authorise it (free, no funds move). Trade execution in this build is still simulated.
+                {isVaultConfigured ? (
+                  <>When {stock.symbol} trades at or above {formatUSD(target)}, the Robinhood Chain Take-Profit Vault contract triggers a swap for {shares} shares into USDC and delivers the proceeds directly to your wallet. You can cancel at any time to retrieve your deposited shares.</>
+                ) : (
+                  <>When {stock.symbol} trades at or above {formatUSD(target)}, a take-profit sell for {shares} shares is triggered. Fills can differ from the target, and the price may never reach it. The order stays active until it triggers or you cancel it. Your wallet signs to authorise it (free, no funds move).</>
+                )}
               </p>
             </div>
           )}
@@ -243,6 +303,21 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               <p className="mt-4 max-w-sm text-sm text-muted">
                 Watching {stock.symbol} for {formatUSD(created.targetPrice)}. You&apos;ll be notified when the gain triggers.
               </p>
+              {created.onChainOrderId && (
+                <p className="mt-2 text-xs font-semibold text-muted">
+                  Vault Order ID: #{created.onChainOrderId}
+                </p>
+              )}
+              {created.txHash && (
+                <a
+                  href={explorerTxUrl(created.txHash)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
+                >
+                  View on Robinhood Chain Explorer <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
               <div className="mt-7 flex w-full flex-col gap-2 sm:flex-row">
                 <Link href={`/gain-orders/${created.id}`} className={cn(buttonVariants(), "flex-1")}>View order</Link>
                 <Button variant="outline" className="flex-1" onClick={reset}>Set another gain</Button>
@@ -272,8 +347,8 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                 Switch to {activeChain.name}
               </Button>
             ) : (
-              <Button size="lg" className="w-full" loading={submitting} onClick={activate}>
-                <Check className="h-5 w-5" /> {submitting ? "Confirm in your wallet…" : "Activate gain order"}
+              <Button size="lg" className="w-full" loading={submitting || vaultBusy} onClick={activate}>
+                <Check className="h-5 w-5" /> {vaultStatus ?? (submitting ? "Confirm in your wallet…" : isVaultConfigured ? "Deposit & Activate on Robinhood Chain" : "Activate gain order")}
               </Button>
             )
           )}

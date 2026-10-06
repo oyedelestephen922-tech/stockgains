@@ -16,7 +16,8 @@ import { OrderDialogs, type OrderDialogKind } from "@/components/gain/order-dial
 import { EmptyState, FullScreenLoader } from "@/components/feedback/states";
 import { SGLogo } from "@/components/brand/sg-logo";
 import { useWalletPrompt } from "@/components/wallet/wallet-prompt";
-import { shortAddress, explorerAddressUrl } from "@/lib/chains";
+import { shortAddress, explorerAddressUrl, explorerTxUrl } from "@/lib/chains";
+import { ExternalLink } from "lucide-react";
 import { cn, formatDateTime, formatPercent, formatSignedUSD, formatUSD } from "@/lib/utils";
 
 export default function GainOrderDetailPage({ params }: { params: { id: string } }) {
@@ -56,6 +57,23 @@ export default function GainOrderDetailPage({ params }: { params: { id: string }
           <p className="mt-1 text-sm text-muted">{order.amount} shares, created {formatDateTime(order.createdAt)}</p>
           {order.walletAddress && (
             <p className="mt-1 text-sm text-muted">Signed by <a href={explorerAddressUrl(order.walletAddress)} target="_blank" rel="noreferrer" className="font-semibold text-fg tabular hover:text-primary">{shortAddress(order.walletAddress)}</a></p>
+          )}
+          {order.onChainOrderId && (
+            <p className="mt-1 text-sm text-muted">
+              Robinhood Chain Vault Order <span className="font-semibold text-fg tabular">#{order.onChainOrderId}</span>
+            </p>
+          )}
+          {order.txHash && (
+            <p className="mt-1 text-sm">
+              <a
+                href={explorerTxUrl(order.txHash)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-primary hover:underline"
+              >
+                View on Explorer <ExternalLink className="h-3 w-3" />
+              </a>
+            </p>
           )}
         </div>
         {open && (

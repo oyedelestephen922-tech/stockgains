@@ -3,7 +3,14 @@ node_modules
 out
 .env*.local
 .env
+.env.*
+contracts/.env
+contracts/.env.*
 *.tsbuildinfo
 next-env.d.ts
 .vercel
 setup*.js
+contracts/node_modules
+contracts/cache
+contracts/artifacts
+contracts/typechain-types

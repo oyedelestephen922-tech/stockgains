@@ -70,6 +70,8 @@ export const gainOrderService = {
       updatedAt: now,
       walletAddress: input.walletAddress ?? null,
       authorizationSignature: input.authorizationSignature ?? null,
+      onChainOrderId: input.onChainOrderId ?? null,
+      txHash: input.txHash ?? null,
     };
     const saved = await repos.gainOrders.create(order);
     await activityService.log(

@@ -50,6 +50,10 @@ export interface GainOrder {
   /** Wallet that signed the order authorization */
   walletAddress?: string | null;
   authorizationSignature?: string | null;
+  /** On-chain vault order ID if created on Robinhood Chain */
+  onChainOrderId?: number | null;
+  /** Transaction hash on Robinhood Chain explorer */
+  txHash?: string | null;
 }
 
 export interface Position {
@@ -169,4 +173,6 @@ export interface NewGainOrderInput {
   targetPrice: number;
   walletAddress?: string;
   authorizationSignature?: string;
+  onChainOrderId?: number | null;
+  txHash?: string | null;
 }
