@@ -40,7 +40,10 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
   body {
     @apply bg-bg text-fg font-sans antialiased;
     font-feature-settings: "tnum" 1, "cv11" 1;
