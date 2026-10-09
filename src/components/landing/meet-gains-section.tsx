@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Sparkles,
+  ShieldCheck,
   Flame,
   TrendingUp,
   Coins,
@@ -13,9 +14,10 @@ import {
   Copy,
   Check,
   ArrowRight,
+  ExternalLink,
   Layers,
 } from "lucide-react";
-import { activeChain, explorerAddressUrl } from "@/lib/chains";
+import { activeChain, explorerAddressUrl, robinhoodChain } from "@/lib/chains";
 import { cn } from "@/lib/utils";
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
@@ -27,9 +29,17 @@ const reveal = {
 } as const;
 
 export function MeetGainsSection() {
+  const [copiedStatus, setCopiedStatus] = useState(false);
   const [copiedRetire, setCopiedRetire] = useState(false);
 
+  const officialCA = "0xB8cFE4FB7129adc2f0082b122083Ac41D32AAF2A";
   const retireAddress = "0x7bB85a5c856B50D2648f0Cf15E55358A68a75FCC";
+
+  const handleCopyCA = () => {
+    navigator.clipboard.writeText(officialCA);
+    setCopiedStatus(true);
+    setTimeout(() => setCopiedStatus(false), 2000);
+  };
 
   const handleCopyRetire = () => {
     navigator.clipboard.writeText(retireAddress);
@@ -59,6 +69,59 @@ export function MeetGainsSection() {
             The native utility, governance, and fee-capture engine powering the Stock Gains protocol on {activeChain.name}.
           </p>
         </div>
+
+        {/* VERIFIED CONTRACT ADDRESS NOTICE BOX */}
+        <motion.div
+          {...reveal}
+          className="mt-10 overflow-hidden rounded-2xl border border-primary/30 bg-surface/80 p-6 shadow-sm backdrop-blur-md"
+        >
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-fg">Official Token Contract Address (CA)</span>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-500">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    Robinhood Chain Mainnet
+                  </span>
+                </div>
+                <p className="max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+                  The official $GAINS ERC-20 token is live on Robinhood Chain Mainnet (Chain ID 4663). Use the verified
+                  contract address below to inspect or add $GAINS to your wallet.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 rounded-xl border border-border bg-bg/95 px-3.5 py-2 font-mono text-xs text-fg shadow-inner">
+                <span className="select-all font-semibold sm:hidden">{officialCA.slice(0, 10)}...{officialCA.slice(-8)}</span>
+                <span className="hidden select-all font-semibold sm:inline">{officialCA}</span>
+              </div>
+              <button
+                type="button"
+                onClick={handleCopyCA}
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-fg active:scale-95"
+                title="Copy Contract Address"
+              >
+                {copiedStatus ? <Check className="h-4 w-4 text-primary" /> : <Copy className="h-4 w-4" />}
+                <span>{copiedStatus ? "Copied" : "Copy CA"}</span>
+              </button>
+              <a
+                href={`${robinhoodChain.blockExplorers.default.url}/token/${officialCA}`}
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-xs font-semibold text-muted transition hover:bg-surface-2 hover:text-fg"
+                title="View on Blockscout Explorer"
+              >
+                <ExternalLink className="h-4 w-4" />
+                <span className="hidden sm:inline">Explorer</span>
+              </a>
+            </div>
+          </div>
+        </motion.div>
 
         {/* THE 70/30 FEE FLYWHEEL */}
         <div className="mt-16">
@@ -206,6 +269,10 @@ export function MeetGainsSection() {
               </div>
               <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
                 <span className="text-muted">Ticker:</span> <span className="font-bold text-primary">$GAINS</span>
+              </div>
+              <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
+                <span className="text-muted">CA:</span>{" "}
+                <span className="font-bold text-fg">{officialCA.slice(0, 6)}...{officialCA.slice(-4)}</span>
               </div>
               <div className="rounded-xl border border-border bg-bg px-3.5 py-1.5">
                 <span className="text-muted">Standard:</span> <span className="font-bold text-fg">ERC-20</span>
