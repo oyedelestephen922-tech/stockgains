@@ -91,7 +91,7 @@ async function main() {
 
   // 5. Export contract artifacts to Next.js frontend
   console.log("\n5. Exporting deployment manifests to Next.js frontend...");
-  const frontendContractsDir = path.resolve(__dirname, "../../src/lib/contracts");
+  const frontendContractsDir = path.resolve(__dirname, "../../../src/lib/contracts");
   if (!fs.existsSync(frontendContractsDir)) {
     fs.mkdirSync(frontendContractsDir, { recursive: true });
   }
@@ -116,10 +116,10 @@ async function main() {
   );
 
   // Extract ABIs
-  const vaultArtifact = await import("../artifacts/contracts/StockGainsVault.sol/StockGainsVault.json");
-  const erc20Artifact = await import("../artifacts/contracts/MockERC20.sol/MockERC20.json");
-  const oracleArtifact = await import("../artifacts/contracts/MockPriceOracle.sol/MockPriceOracle.json");
-  const routerArtifact = await import("../artifacts/contracts/MockSwapRouter.sol/MockSwapRouter.json");
+  const vaultArtifact = await import("../../artifacts/contracts/StockGainsVault.sol/StockGainsVault.json");
+  const erc20Artifact = await import("../../artifacts/contracts/MockERC20.sol/MockERC20.json");
+  const oracleArtifact = await import("../../artifacts/contracts/MockPriceOracle.sol/MockPriceOracle.json");
+  const routerArtifact = await import("../../artifacts/contracts/MockSwapRouter.sol/MockSwapRouter.json");
 
   fs.writeFileSync(
     path.join(frontendContractsDir, "StockGainsVault.json"),

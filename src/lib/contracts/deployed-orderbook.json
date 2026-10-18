@@ -1,0 +1,60 @@
+{
+  "network": "Robinhood Chain",
+  "chainId": 4663,
+  "orderBook": "",
+  "swapRouter": "0x8876789976decbfcbbbe364623c63652db8c0904",
+  "keeper": "",
+  "owner": "",
+  "feeRecipient": "",
+  "feeBps": 0,
+  "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "tokens": {
+    "TSLA": {
+      "symbol": "TSLA",
+      "name": "Tesla",
+      "address": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+      "decimals": 18
+    },
+    "NVDA": {
+      "symbol": "NVDA",
+      "name": "NVIDIA",
+      "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      "decimals": 18
+    },
+    "AAPL": {
+      "symbol": "AAPL",
+      "name": "Apple",
+      "address": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
+      "decimals": 18
+    },
+    "PLTR": {
+      "symbol": "PLTR",
+      "name": "Palantir",
+      "address": "0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A",
+      "decimals": 18
+    },
+    "META": {
+      "symbol": "META",
+      "name": "Meta",
+      "address": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
+      "decimals": 18
+    },
+    "GOOGL": {
+      "symbol": "GOOGL",
+      "name": "Alphabet",
+      "address": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+      "decimals": 18
+    },
+    "SPY": {
+      "symbol": "SPY",
+      "name": "SPDR S&P 500",
+      "address": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
+      "decimals": 18
+    }
+  },
+  "constructorArgs": [],
+  "deployBlock": null,
+  "deployTx": "",
+  "deployedAt": "",
+  "_note": "Placeholder until you run npm run deploy:orderbook. The deploy script overwrites this file."
+}

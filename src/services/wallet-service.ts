@@ -29,9 +29,15 @@ export const walletService = {
 
   /** Friendly text for common wallet errors */
   describeError(e: unknown) {
-    const msg = e instanceof Error ? e.message : String(e);
-    if (/reject|denied|cancel/i.test(msg)) return "You declined the request in your wallet.";
-    if (/chain|network/i.test(msg)) return `Switch your wallet to ${activeChain.name} and try again.`;
+    const err = e as { shortMessage?: string; name?: string; message?: string } | null;
+    const msg = err?.shortMessage || err?.message || String(e);
+    if (/user rejected|rejected the request|denied|user cancel/i.test(msg)) return "You declined the request in your wallet.";
+    if (/chain mismatch|does not match the target chain|switch.*chain|unsupported chain/i.test(msg))
+      return `Switch your wallet to ${activeChain.name} and try again.`;
+    if (/insufficient funds/i.test(msg)) return `Your wallet needs a little ETH on ${activeChain.name} for gas.`;
+    // Our own plain-language errors (no viem shortMessage) are shown as they are.
+    if (e instanceof Error && !err?.shortMessage && msg.length < 160) return msg;
+    if (err?.shortMessage) return err.shortMessage;
     return "The wallet request didn't go through. Check your wallet and try again.";
   },
 };

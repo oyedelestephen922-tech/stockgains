@@ -94,7 +94,7 @@ async function main() {
 
   // 4. Export artifacts and configuration to frontend
   console.log("\n4. Exporting deployment manifests to Next.js frontend...");
-  const frontendContractsDir = path.resolve(__dirname, "../../src/lib/contracts");
+  const frontendContractsDir = path.resolve(__dirname, "../../../src/lib/contracts");
   if (!fs.existsSync(frontendContractsDir)) {
     fs.mkdirSync(frontendContractsDir, { recursive: true });
   }
@@ -118,9 +118,9 @@ async function main() {
     JSON.stringify(deployedConfig, null, 2)
   );
 
-  const vaultArtifact = await import("../artifacts/contracts/StockGainsVault.sol/StockGainsVault.json");
-  const oracleArtifact = await import("../artifacts/contracts/StockOracle.sol/StockOracle.json");
-  const routerArtifact = await import("../artifacts/contracts/StockGainsUniswapRouter.sol/StockGainsUniswapRouter.json");
+  const vaultArtifact = await import("../../artifacts/contracts/StockGainsVault.sol/StockGainsVault.json");
+  const oracleArtifact = await import("../../artifacts/contracts/StockOracle.sol/StockOracle.json");
+  const routerArtifact = await import("../../artifacts/contracts/StockGainsUniswapRouter.sol/StockGainsUniswapRouter.json");
 
   fs.writeFileSync(path.join(frontendContractsDir, "StockGainsVault.json"), JSON.stringify(vaultArtifact.abi, null, 2));
   fs.writeFileSync(path.join(frontendContractsDir, "StockOracle.json"), JSON.stringify(oracleArtifact.abi, null, 2));

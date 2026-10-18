@@ -5,11 +5,18 @@ const nextConfig = {
   reactStrictMode: true,
   // The app uses wallet sign-in only; send any old login links to the app.
   async redirects() {
-    return ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/profile"].map((source) => ({
+    const toDashboard = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email", "/profile"].map((source) => ({
       source,
       destination: "/dashboard",
       permanent: false,
     }));
+    // Wells and Borrow Desk were removed before launch.
+    const removed = ["/wells", "/wells/:path*", "/borrow", "/borrow/:path*"].map((source) => ({
+      source,
+      destination: "/gain-orders",
+      permanent: false,
+    }));
+    return [...toDashboard, ...removed];
   },
   webpack: (config) => {
     // Load only the WalletConnect connector file. Importing "wagmi/connectors"

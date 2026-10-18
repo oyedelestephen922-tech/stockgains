@@ -101,7 +101,7 @@ The **Connect wallet** button (top right of the dashboard) works with any browse
 
 If your wallet doesn't know the network yet, pressing **Switch to Robinhood Chain** asks it to add it.
 
-**What's real and what's not yet:** the wallet connection, network switching, balance and order signatures are real. The **swap and the take-profit sell are still simulated**. To make them real, connect your swap router contract in `services/providers/execution.ts` (an `ExecutionEngine` that sends transactions with the connected wallet), and run the trigger server-side. Test on testnet first.
+**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`) and the site runs with `NEXT_PUBLIC_CHAIN=mainnet`, "Set gain" places a real order: your stock tokens are held by the `StockGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDG. The keeper (`npm run keeper` in `contracts`) executes them. Until then, orders are signed and watched in the app only.
 
 ## How the code is organised
 

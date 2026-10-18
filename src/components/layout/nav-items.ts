@@ -1,12 +1,10 @@
-import { Activity, BarChart3, CandlestickChart, Home, LayoutDashboard, Plus, Settings, Target, TrendingUp } from "lucide-react";
+import { Activity, CandlestickChart, Home, LayoutDashboard, Plus, Settings, Target, TrendingUp } from "lucide-react";
 
 /** Top navigation (desktop) */
 export const NAV_ITEMS = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/stocks", label: "Stocks", icon: CandlestickChart },
   { href: "/gain-orders", label: "Gain Orders", icon: Target },
-  { href: "/wells", label: "Wells (Earn)", icon: TrendingUp },
-  { href: "/borrow", label: "Borrow Desk", icon: BarChart3 },
   { href: "/#token", label: "Meet $GAINS", icon: Activity },
 ] as const;
 

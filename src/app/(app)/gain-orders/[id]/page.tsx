@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { OnChainStatus } from "@/components/gain/on-chain-status";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Check, FlaskConical, Layers, Pencil, X } from "lucide-react";
@@ -60,7 +61,7 @@ export default function GainOrderDetailPage({ params }: { params: { id: string }
           )}
           {order.onChainOrderId && (
             <p className="mt-1 text-sm text-muted">
-              Robinhood Chain Vault Order <span className="font-semibold text-fg tabular">#{order.onChainOrderId}</span>
+              <OnChainStatus id={order.onChainOrderId} contract={order.onChainContract} />
             </p>
           )}
           {order.txHash && (
