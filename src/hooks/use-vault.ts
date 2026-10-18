@@ -3,13 +3,25 @@
 import { useCallback, useState } from "react";
 import { useAccount, useConfig, useWriteContract } from "wagmi";
 import { waitForTransactionReceipt, readContract } from "@wagmi/core";
-import { parseEther, parseUnits, decodeEventLog } from "viem";
+import { decodeEventLog } from "viem";
 import {
-  CONTRACT_ADDRESSES,
-  CONTRACT_ABIS,
-  priceToOnChain,
-} from "@/lib/contracts/vault";
+  ORDER_BOOK,
+  LEGACY_VAULT,
+  ERC20_ABI,
+  chainTokenFor,
+  sharesToUnits,
+  minimumOut,
+  type ChainToken,
+} from "@/lib/contracts/orderbook";
+import { activeChain } from "@/lib/chains";
 
+type Address = `0x${string}`;
+
+/**
+ * Talks to the Stock Gains order book on Robinhood Chain.
+ * Your stock tokens are held by the contract until the market pays your target
+ * (then you receive USDG) or you cancel (then they come straight back).
+ */
 export function useVault() {
   const { address } = useAccount();
   const config = useConfig();
@@ -17,197 +29,180 @@ export function useVault() {
   const [busy, setBusy] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
-  const getStockToken = useCallback((symbol: string) => {
-    const cleanSym = symbol.toUpperCase().replace(/^T/, "");
-    return CONTRACT_ADDRESSES.tokens[cleanSym] ?? null;
-  }, []);
+  // Only live when the site runs on the chain the order book was deployed to.
+  const book = activeChain.id === ORDER_BOOK.chainId ? ORDER_BOOK.address : null;
 
-  /**
-   * Checks if user has given enough allowance to the Vault contract.
-   */
-  const checkAllowance = useCallback(
-    async (tokenAddress: `0x${string}`, owner: `0x${string}`, requiredAmount: bigint) => {
+  const tokenDecimals = useCallback(
+    async (token: ChainToken) => {
       try {
-        const allowance = (await readContract(config, {
-          address: tokenAddress,
-          abi: CONTRACT_ABIS.erc20,
-          functionName: "allowance",
-          args: [owner, CONTRACT_ADDRESSES.vault],
-        })) as bigint;
-        return allowance >= requiredAmount;
-      } catch (err) {
-        console.warn("Failed to check allowance:", err);
-        return false;
+        return Number(await readContract(config, { address: token.address, abi: ERC20_ABI, functionName: "decimals" }));
+      } catch {
+        return token.decimals;
       }
     },
     [config]
   );
 
-  /**
-   * Approves the Vault contract to spend tokens.
-   */
-  const approveToken = useCallback(
-    async (tokenAddress: `0x${string}`, amount: bigint) => {
-      setStatusMessage("Approving token spend in your wallet…");
-      const hash = await writeContractAsync({
-        address: tokenAddress,
-        abi: CONTRACT_ABIS.erc20,
-        functionName: "approve",
-        args: [CONTRACT_ADDRESSES.vault, amount],
-      });
-      setStatusMessage("Waiting for approval confirmation…");
+  /** Approves exactly what this order needs, nothing more. */
+  const ensureAllowance = useCallback(
+    async (token: Address, owner: Address, amount: bigint) => {
+      if (!book) throw new Error("The order book isn't deployed yet.");
+      const allowance = (await readContract(config, {
+        address: token,
+        abi: ERC20_ABI,
+        functionName: "allowance",
+        args: [owner, book],
+      })) as bigint;
+      if (allowance >= amount) return;
+      setStatusMessage("Approve the order book to hold these shares (exact amount only)…");
+      const hash = await writeContractAsync({ address: token, abi: ERC20_ABI, functionName: "approve", args: [book, amount] });
+      setStatusMessage("Waiting for the approval to confirm…");
       await waitForTransactionReceipt(config, { hash });
-      return hash;
     },
-    [config, writeContractAsync]
+    [book, config, writeContractAsync]
   );
 
-  /**
-   * Creates an on-chain take-profit order in StockGainsVault.
-   */
-  const createOrderOnChain = useCallback(
-    async (params: {
-      symbol: string;
-      shares: number;
-      targetPriceUSD: number;
-      minAmountOutUSD?: number;
-    }) => {
-      if (!address) throw new Error("Wallet not connected");
+  const ensureBalance = useCallback(
+    async (token: ChainToken, owner: Address, amount: bigint) => {
+      const bal = (await readContract(config, { address: token.address, abi: ERC20_ABI, functionName: "balanceOf", args: [owner] })) as bigint;
+      if (bal < amount) throw new Error(`Your wallet doesn't hold enough ${token.symbol} on Robinhood Chain for this order.`);
+    },
+    [config]
+  );
 
-      const token = getStockToken(params.symbol);
-      if (!token) {
-        throw new Error(`Token contract for ${params.symbol} not found on Robinhood Chain.`);
-      }
+  /** Places a gain order: sell `shares` only if you receive at least shares × target in USDG. */
+  const createOrderOnChain = useCallback(
+    async (params: { symbol: string; shares: number; targetPriceUSD: number }) => {
+      if (!address) throw new Error("Connect your wallet first.");
+      if (!book) throw new Error("The order book isn't deployed yet.");
+      const token = chainTokenFor(params.symbol);
+      if (!token) throw new Error(`${params.symbol} isn't available as a Robinhood Chain stock token yet.`);
 
       setBusy(true);
       try {
-        const amountIn = parseEther(params.shares.toString());
-        const targetPriceOnChain = priceToOnChain(params.targetPriceUSD);
+        const decimals = await tokenDecimals(token);
+        const amountIn = sharesToUnits(params.shares, decimals);
+        const minAmountOut = minimumOut(amountIn, decimals, params.targetPriceUSD);
+        if (amountIn === 0n || minAmountOut === 0n) throw new Error("Enter an amount greater than zero.");
 
-        // Est 6-decimal USDC minimum out (95% default slippage guard)
-        const expectedUSDC = params.shares * params.targetPriceUSD;
-        const minOutUSD = params.minAmountOutUSD ?? expectedUSDC * 0.95;
-        const minAmountOut = parseUnits(Math.floor(minOutUSD).toString(), 6);
+        setStatusMessage("Checking your balance…");
+        await ensureBalance(token, address, amountIn);
+        await ensureAllowance(token.address, address, amountIn);
 
-        // 1. Check & handle allowance
-        setStatusMessage("Checking token allowance…");
-        const hasAllowance = await checkAllowance(token.address, address, amountIn);
-        if (!hasAllowance) {
-          await approveToken(token.address, amountIn * 100n); // Approve generous buffer
-        }
-
-        // 2. Call createOrder on Vault
-        setStatusMessage("Confirming take-profit order in your wallet…");
+        setStatusMessage("Confirm the gain order in your wallet…");
         const hash = await writeContractAsync({
-          address: CONTRACT_ADDRESSES.vault,
-          abi: CONTRACT_ABIS.vault,
+          address: book,
+          abi: ORDER_BOOK.abi,
           functionName: "createOrder",
-          args: [
-            token.address,
-            CONTRACT_ADDRESSES.usdc,
-            amountIn,
-            targetPriceOnChain,
-            minAmountOut,
-          ],
+          args: [token.address, ORDER_BOOK.usdg, amountIn, minAmountOut, 0n],
         });
-
-        setStatusMessage("Waiting for block confirmation on Robinhood Chain…");
+        setStatusMessage("Waiting for Robinhood Chain to confirm…");
         const receipt = await waitForTransactionReceipt(config, { hash });
+        if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
 
-        // Parse orderId from OrderCreated event
         let onChainOrderId: number | null = null;
         for (const log of receipt.logs) {
+          if (log.address.toLowerCase() !== book.toLowerCase()) continue;
           try {
-            const decoded = decodeEventLog({
-              abi: CONTRACT_ABIS.vault,
-              data: log.data,
-              topics: log.topics,
-            });
-            if (decoded.eventName === "OrderCreated" && decoded.args) {
-              const args = decoded.args as unknown as { orderId: bigint };
-              onChainOrderId = Number(args.orderId);
+            const ev = decodeEventLog({ abi: ORDER_BOOK.abi, data: log.data, topics: log.topics });
+            if (ev.eventName === "OrderCreated") {
+              onChainOrderId = Number((ev.args as unknown as { id: bigint }).id);
               break;
             }
           } catch {
-            // Not an OrderCreated event, continue
+            /* other event */
           }
         }
-
-        return { onChainOrderId, txHash: hash };
+        return { onChainOrderId, onChainContract: book, txHash: hash };
       } finally {
         setBusy(false);
         setStatusMessage(null);
       }
     },
-    [address, getStockToken, checkAllowance, approveToken, writeContractAsync, config]
+    [address, book, config, ensureAllowance, ensureBalance, tokenDecimals, writeContractAsync]
+  );
+
+  /** Changes the share amount and/or target of an order you placed in the order book. */
+  const updateOrderOnChain = useCallback(
+    async (params: { onChainOrderId: number; symbol: string; shares: number; targetPriceUSD: number }) => {
+      if (!address) throw new Error("Connect your wallet first.");
+      if (!book) throw new Error("The order book isn't deployed yet.");
+      const token = chainTokenFor(params.symbol);
+      if (!token) throw new Error(`${params.symbol} isn't available on Robinhood Chain.`);
+
+      setBusy(true);
+      try {
+        const decimals = await tokenDecimals(token);
+        const amountIn = sharesToUnits(params.shares, decimals);
+        const minAmountOut = minimumOut(amountIn, decimals, params.targetPriceUSD);
+        const current = (await readContract(config, {
+          address: book,
+          abi: ORDER_BOOK.abi,
+          functionName: "getOrder",
+          args: [BigInt(params.onChainOrderId)],
+        })) as { amountIn: bigint };
+        if (amountIn > current.amountIn) {
+          await ensureBalance(token, address, amountIn - current.amountIn);
+          await ensureAllowance(token.address, address, amountIn - current.amountIn);
+        }
+        setStatusMessage("Confirm the change in your wallet…");
+        const hash = await writeContractAsync({
+          address: book,
+          abi: ORDER_BOOK.abi,
+          functionName: "updateOrder",
+          args: [BigInt(params.onChainOrderId), amountIn, minAmountOut],
+        });
+        setStatusMessage("Waiting for Robinhood Chain to confirm…");
+        const receipt = await waitForTransactionReceipt(config, { hash });
+        if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
+        return { txHash: hash };
+      } finally {
+        setBusy(false);
+        setStatusMessage(null);
+      }
+    },
+    [address, book, config, ensureAllowance, ensureBalance, tokenDecimals, writeContractAsync]
   );
 
   /**
-   * Cancels an active order on-chain and withdraws deposited tokens.
+   * Cancels an order and returns your shares to your wallet.
+   * Orders placed in the previous vault (no contract recorded) are cancelled there.
    */
   const cancelOrderOnChain = useCallback(
-    async (onChainOrderId: number) => {
-      if (!address) throw new Error("Wallet not connected");
+    async (onChainOrderId: number, contract?: string | null) => {
+      if (!address) throw new Error("Connect your wallet first.");
+      const useLegacy = !contract || (LEGACY_VAULT.address && contract.toLowerCase() === LEGACY_VAULT.address.toLowerCase());
+      const target = (useLegacy ? LEGACY_VAULT.address : (contract as Address)) ?? null;
+      if (!target) throw new Error("Couldn't find the contract holding this order.");
 
       setBusy(true);
-      setStatusMessage("Confirming order cancellation in your wallet…");
+      setStatusMessage("Confirm the cancellation in your wallet…");
       try {
         const hash = await writeContractAsync({
-          address: CONTRACT_ADDRESSES.vault,
-          abi: CONTRACT_ABIS.vault,
+          address: target,
+          abi: useLegacy ? LEGACY_VAULT.abi : ORDER_BOOK.abi,
           functionName: "cancelOrder",
           args: [BigInt(onChainOrderId)],
         });
-
-        setStatusMessage("Reclaiming tokens on Robinhood Chain…");
-        await waitForTransactionReceipt(config, { hash });
+        setStatusMessage("Returning your shares…");
+        const receipt = await waitForTransactionReceipt(config, { hash });
+        if (receipt.status !== "success") throw new Error("The cancellation failed on-chain.");
         return { txHash: hash };
       } finally {
         setBusy(false);
         setStatusMessage(null);
       }
     },
-    [address, writeContractAsync, config]
-  );
-
-  /**
-   * Claims free testnet tokens from the faucet for quick testing.
-   */
-  const claimFaucet = useCallback(
-    async (symbol: string, shares: number = 25) => {
-      if (!address) throw new Error("Wallet not connected");
-
-      const token = getStockToken(symbol);
-      if (!token) throw new Error(`Token ${symbol} not found`);
-
-      setBusy(true);
-      setStatusMessage(`Minting ${shares} testnet ${token.symbol}…`);
-      try {
-        const hash = await writeContractAsync({
-          address: token.address,
-          abi: CONTRACT_ABIS.erc20,
-          functionName: "faucet",
-          args: [address, parseEther(shares.toString())],
-        });
-
-        setStatusMessage("Waiting for testnet faucet confirmation…");
-        await waitForTransactionReceipt(config, { hash });
-        return { txHash: hash };
-      } finally {
-        setBusy(false);
-        setStatusMessage(null);
-      }
-    },
-    [address, getStockToken, writeContractAsync, config]
+    [address, config, writeContractAsync]
   );
 
   return {
     busy,
     statusMessage,
-    getStockToken,
+    getStockToken: chainTokenFor,
     createOrderOnChain,
+    updateOrderOnChain,
     cancelOrderOnChain,
-    claimFaucet,
-    isVaultConfigured: Boolean(CONTRACT_ADDRESSES.vault && CONTRACT_ADDRESSES.vault !== "0x0000000000000000000000000000000000000000"),
+    isVaultConfigured: Boolean(book),
   };
 }

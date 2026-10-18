@@ -26,7 +26,7 @@ async function main() {
   }
   console.log("==================================================");
 
-  const deployedPath = path.resolve(__dirname, "../../src/lib/contracts/deployed-addresses.json");
+  const deployedPath = path.resolve(__dirname, "../../../src/lib/contracts/deployed-addresses.json");
   if (!fs.existsSync(deployedPath)) {
     throw new Error("deployed-addresses.json not found. Run deployment first.");
   }

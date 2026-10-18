@@ -18,7 +18,7 @@ const CANONICAL = {
 };
 
 // Checkpoint cache to resume safely
-const CACHE_FILE = path.join(__dirname, "../stonkwell-cache.json");
+const CACHE_FILE = path.join(__dirname, "../../stonkwell-cache.json");
 
 function loadCache(): any {
   if (fs.existsSync(CACHE_FILE)) {
@@ -172,7 +172,7 @@ async function main() {
 
   // 5. Export manifests
   console.log("\n5. Exporting deployment manifests to Next.js frontend...");
-  const frontendContractsDir = path.resolve(__dirname, "../../src/lib/contracts");
+  const frontendContractsDir = path.resolve(__dirname, "../../../src/lib/contracts");
   if (!fs.existsSync(frontendContractsDir)) {
     fs.mkdirSync(frontendContractsDir, { recursive: true });
   }
@@ -197,11 +197,11 @@ async function main() {
     JSON.stringify(manifest, null, 2)
   );
 
-  const wellArtifact = await import("../artifacts/contracts/StonkWell.sol/StonkWell.json");
-  const positionArtifact = await import("../artifacts/contracts/StonkPosition.sol/StonkPosition.json");
-  const creditLineArtifact = await import("../artifacts/contracts/StonkCreditLine.sol/StonkCreditLine.json");
-  const feeRouterArtifact = await import("../artifacts/contracts/StonkFeeRouter.sol/StonkFeeRouter.json");
-  const drawdownRetireArtifact = await import("../artifacts/contracts/StonkDrawdownRetire.sol/StonkDrawdownRetire.json");
+  const wellArtifact = await import("../../artifacts/contracts/StonkWell.sol/StonkWell.json");
+  const positionArtifact = await import("../../artifacts/contracts/StonkPosition.sol/StonkPosition.json");
+  const creditLineArtifact = await import("../../artifacts/contracts/StonkCreditLine.sol/StonkCreditLine.json");
+  const feeRouterArtifact = await import("../../artifacts/contracts/StonkFeeRouter.sol/StonkFeeRouter.json");
+  const drawdownRetireArtifact = await import("../../artifacts/contracts/StonkDrawdownRetire.sol/StonkDrawdownRetire.json");
 
   fs.writeFileSync(path.join(frontendContractsDir, "StonkWell.json"), JSON.stringify(wellArtifact.abi, null, 2));
   fs.writeFileSync(path.join(frontendContractsDir, "StonkPosition.json"), JSON.stringify(positionArtifact.abi, null, 2));

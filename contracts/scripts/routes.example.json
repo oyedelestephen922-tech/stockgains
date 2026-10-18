@@ -1,0 +1,14 @@
+[
+  {
+    "token": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+    "type": "v3",
+    "path": ["0x322F0929c4625eD5bAd873c95208D54E1c003b2d", 3000, "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168"]
+  },
+  {
+    "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+    "type": "v4",
+    "fee": 3000,
+    "tickSpacing": 60,
+    "hooks": "0x0000000000000000000000000000000000000000"
+  }
+]
