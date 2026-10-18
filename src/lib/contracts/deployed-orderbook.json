@@ -1,11 +1,11 @@
 {
   "network": "Robinhood Chain",
   "chainId": 4663,
-  "orderBook": "",
+  "orderBook": "0xeb1Bd47dcd438F19b06FDd6c25500BA7c3F10E1F",
   "swapRouter": "0x8876789976decbfcbbbe364623c63652db8c0904",
-  "keeper": "",
-  "owner": "",
-  "feeRecipient": "",
+  "keeper": "0xB93a60fD37ea24A12d1C14D6b08cdA588200589a",
+  "owner": "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
+  "feeRecipient": "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
   "feeBps": 0,
   "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
   "tokens": {
@@ -47,14 +47,19 @@
     },
     "SPY": {
       "symbol": "SPY",
-      "name": "SPDR S&P 500",
+      "name": "SPDR S&P 500 ETF",
       "address": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
       "decimals": 18
     }
   },
-  "constructorArgs": [],
-  "deployBlock": null,
-  "deployTx": "",
-  "deployedAt": "",
-  "_note": "Placeholder until you run npm run deploy:orderbook. The deploy script overwrites this file."
+  "constructorArgs": [
+    "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
+    "0x8876789976decbfcbbbe364623c63652db8c0904",
+    "0xb93a60fd37ea24a12d1c14d6b08cda588200589a",
+    "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
+    0
+  ],
+  "deployBlock": 91808911,
+  "deployTx": "0xc89c32d703fedeb2198d249f8058301cd230fbcc0c4432167ef8b70ab9e816b3",
+  "deployedAt": "2026-10-18T13:40:08.669Z"
 }
