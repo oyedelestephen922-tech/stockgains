@@ -67,10 +67,54 @@ contract MockUniversalRouter {
         w.tOut = _addrAt(path, path.length - 20);
     }
 
+    struct PoolKey {
+        address currency0;
+        address currency1;
+        uint24 fee;
+        int24 tickSpacing;
+        address hooks;
+    }
+
+    struct V4Single {
+        PoolKey poolKey;
+        bool zeroForOne;
+        uint128 amountIn;
+        uint128 amountOutMinimum;
+        bytes hookData;
+    }
+
+    struct V4SingleLatest {
+        PoolKey poolKey;
+        bool zeroForOne;
+        uint128 amountIn;
+        uint128 amountOutMinimum;
+        uint256 minHopPriceX36;
+        bytes hookData;
+    }
+
+    /// @dev Which ExactInputSingleParams layout this "deployed router" understands.
+    bool public latestLayout;
+
+    function setLatestLayout(bool v) external {
+        latestLayout = v;
+    }
+
     function _decodeV4(bytes calldata input) private view returns (Swap memory w) {
         (bytes memory actions, bytes[] memory params) = abi.decode(input, (bytes, bytes[]));
-        require(actions.length == 3 && actions[1] == 0x0b && actions[2] == 0x0f, "mock: actions");
-        (address sIn, address sOut, uint256 swapIn) = abi.decode(params[0], (address, address, uint256));
+        require(actions.length == 3 && actions[0] == 0x06 && actions[1] == 0x0b && actions[2] == 0x0f, "mock: actions");
+        PoolKey memory key;
+        bool zeroForOne;
+        uint256 swapIn;
+        if (latestLayout) {
+            require(params[0].length == 384, "mock: layout");
+            V4SingleLatest memory p = abi.decode(params[0], (V4SingleLatest));
+            (key, zeroForOne, swapIn) = (p.poolKey, p.zeroForOne, p.amountIn);
+        } else {
+            require(params[0].length == 352, "mock: layout");
+            V4Single memory p = abi.decode(params[0], (V4Single));
+            (key, zeroForOne, swapIn) = (p.poolKey, p.zeroForOne, p.amountIn);
+        }
+        (address sIn, address sOut) = zeroForOne ? (key.currency0, key.currency1) : (key.currency1, key.currency0);
         (address settleCur, uint256 settleAmt, bool payerIsUser) = abi.decode(params[1], (address, uint256, bool));
         (address takeCur, uint256 takeMin) = abi.decode(params[2], (address, uint256));
         require(!payerIsUser, "mock: payer");
@@ -117,5 +161,19 @@ contract MockFeeOnTransferToken is ERC20 {
         } else {
             super._update(from, to, value);
         }
+    }
+}
+
+/// @dev TEST ONLY. Stand-in for the Uniswap v3 factory's getPool.
+contract MockV3Factory {
+    mapping(bytes32 => address) public pools;
+
+    function setPool(address a, address b, uint24 fee, address pool) external {
+        pools[keccak256(abi.encode(a, b, fee))] = pool;
+        pools[keccak256(abi.encode(b, a, fee))] = pool;
+    }
+
+    function getPool(address a, address b, uint24 fee) external view returns (address) {
+        return pools[keccak256(abi.encode(a, b, fee))];
     }
 }

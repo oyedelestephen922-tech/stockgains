@@ -6,6 +6,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
+import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 
 /// @notice Uniswap UniversalRouter, as deployed on Robinhood Chain. Routes to v3 and v4 pools.
 interface IUniversalRouter {
@@ -25,18 +26,24 @@ interface IUniversalRouter {
  *     If not, the whole transaction reverts and nothing is sold.
  *
  *  Guarantees, enforced in code:
- *   - Nobody, including the owner and keeper, can withdraw or redirect users' tokens.
- *     There is no withdraw, rescue or sweep function.
+ *   - Nobody, including the owner and keeper, can withdraw users' tokens. There is no
+ *     withdraw, rescue or sweep function. Tokens leave only back to their owner (cancel)
+ *     or in a sale that pays the owner at least their minimum.
  *   - The swap router is fixed at deployment and can never be changed.
- *   - The contract itself writes the parts of the swap that move money: how much is
- *     paid in, that the proceeds come back to this contract, and the minimum. The
- *     keeper only picks which Uniswap pool(s) to use. Afterwards the contract checks
- *     that exactly the order's tokens left, nothing was left behind in the router,
- *     and the owner nets at least their minimum. Otherwise everything reverts.
- *   - Users can cancel at any time and get every token back, even while paused.
- *   - Only the keeper can execute; it can only choose the Uniswap route, never the
- *     price floor, and the proceeds always go to the order's owner.
+ *   - Sales may only use Uniswap pools on this contract's allow-list. A new pool only
+ *     becomes usable 24 hours after it is announced on-chain, so nobody can quietly
+ *     route orders through a pool they built to skim the gains.
+ *   - The contract writes the parts of the swap that move money: amount in, payer,
+ *     recipient, the pool and the minimum. Afterwards it checks exactly the order's tokens
+ *     left, nothing was left behind in the router, and the owner nets at least their
+ *     minimum. Otherwise everything reverts.
+ *   - Users can cancel at any time, even while this contract is paused. (The stock token's
+ *     issuer can pause or restrict its own token; no contract can override that.)
  *   - The protocol fee is capped at 1% and is taken only from executed orders.
+ *
+ *  What the minimum means: like any limit order, the owner is guaranteed at least their
+ *  minimum, not the best market price. Among approved pools the keeper sends to the one
+ *  that pays the owner most.
  *
  *  Not audited yet. Get a professional audit before holding significant funds.
  */
@@ -68,15 +75,17 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     uint256 private constant HOP = 23; // 3-byte fee + 20-byte address
 
     /// @notice Route kinds the keeper can choose from.
-    uint8 public constant ROUTE_V3 = 0; // route = Uniswap v3 path bytes
-    uint8 public constant ROUTE_V4_SINGLE = 1; // route = abi-encoded v4 ExactInputSingleParams
-    uint8 public constant ROUTE_V4_MULTI = 2; // route = abi-encoded v4 ExactInputParams
+    uint8 public constant ROUTE_V3 = 0; // route = Uniswap v3 path bytes; every hop must be an approved pool
+    uint8 public constant ROUTE_V4 = 1; // route = abi.encode(PoolKey) of an approved v4 pool
+    uint8 public constant ROUTE_V4_LATEST = 2; // same pool, for newer v4 routers (extra price-limit field)
+
+    /// @notice How long a newly announced pool waits before it can be used.
+    uint64 public constant POOL_DELAY = 1 days;
 
     // UniversalRouter commands and v4 router actions (stable across Uniswap releases).
     bytes1 private constant CMD_V3_SWAP_EXACT_IN = 0x00;
     bytes1 private constant CMD_V4_SWAP = 0x10;
     bytes1 private constant ACT_SWAP_EXACT_IN_SINGLE = 0x06;
-    bytes1 private constant ACT_SWAP_EXACT_IN = 0x07;
     bytes1 private constant ACT_SETTLE = 0x0b;
     bytes1 private constant ACT_TAKE_ALL = 0x0f;
 
@@ -90,6 +99,18 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     mapping(uint256 => Order) private _orders;
     mapping(address => uint256[]) private _ordersOf;
     mapping(address => bool) public isTokenAllowed;
+
+    struct PoolKey {
+        address currency0;
+        address currency1;
+        uint24 fee;
+        int24 tickSpacing;
+        address hooks;
+    }
+
+    /// @notice Pool id => time from which it may be used (0 = not approved).
+    mapping(bytes32 => uint64) public poolUsableFrom;
+    PoolKey[] private _v4Pools; // every v4 pool ever announced (for the keeper to read)
 
     uint256[] private _active;
     mapping(uint256 => uint256) private _activeIndexPlusOne;
@@ -116,6 +137,9 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     event KeeperSet(address indexed keeper);
     event TokenSet(address indexed token, bool allowed);
     event FeeSet(address indexed recipient, uint16 bps);
+    event V3PoolAnnounced(bytes32 indexed poolId, address tokenA, address tokenB, uint24 fee, uint64 usableFrom);
+    event V4PoolAnnounced(bytes32 indexed poolId, PoolKey key, uint64 usableFrom);
+    event PoolDisabled(bytes32 indexed poolId);
 
     error NotOrderOwner();
     error NotKeeper();
@@ -128,6 +152,8 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     error FeeTooHigh();
     error ZeroAddress();
     error BelowMinimum(uint256 paidToOwner, uint256 minAmountOut);
+    error PoolNotApproved(bytes32 poolId);
+    error NotExpired();
 
     constructor(address initialOwner, address swapRouter_, address keeper_, address feeRecipient_, uint16 feeBps_)
         Ownable(initialOwner)
@@ -197,7 +223,18 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
 
     /// @notice Cancel your order and get every token back. Always available, even when paused.
     function cancelOrder(uint256 id) external nonReentrant {
-        Order storage o = _ownedActive(id);
+        _refund(id, _ownedActive(id));
+    }
+
+    /// @notice Anyone may close an expired order; the tokens go back to its owner.
+    function cancelExpired(uint256 id) external nonReentrant {
+        Order storage o = _orders[id];
+        if (o.status != Status.Active) revert NotActive();
+        if (o.expiry == 0 || block.timestamp <= o.expiry) revert NotExpired();
+        _refund(id, o);
+    }
+
+    function _refund(uint256 id, Order storage o) private {
         uint128 amount = o.amountIn;
         o.status = Status.Cancelled;
         o.closedAt = uint64(block.timestamp);
@@ -210,10 +247,10 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
 
     /**
      * @notice Sell an order's tokens on Uniswap once the market can pay its minimum.
-     * @param kind  ROUTE_V3, ROUTE_V4_SINGLE or ROUTE_V4_MULTI.
+     * @param kind  ROUTE_V3, ROUTE_V4 or ROUTE_V4_LATEST.
      * @param route For v3: the path tokenIn | fee | (token | fee)* | tokenOut.
-     *              For v4: the encoded swap parameters (pool key or path).
-     *              The keeper chooses the pools; the contract enforces everything else.
+     *              For v4: abi.encode(PoolKey).
+     *              Only approved pools are accepted; the contract writes everything else.
      */
     function executeOrder(uint256 id, uint8 kind, bytes calldata route)
         external
@@ -226,7 +263,8 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
         if (o.status != Status.Active) revert NotActive();
         if (o.expiry != 0 && block.timestamp > o.expiry) revert Expired();
         if (kind == ROUTE_V3) _checkPath(route, o.tokenIn, o.tokenOut);
-        else if (kind != ROUTE_V4_SINGLE && kind != ROUTE_V4_MULTI) revert InvalidPath();
+        else if (kind == ROUTE_V4 || kind == ROUTE_V4_LATEST) _checkV4(route, o.tokenIn, o.tokenOut);
+        else revert InvalidPath();
 
         // Effects first.
         o.status = Status.Executed;
@@ -238,7 +276,7 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
         uint256 fee = (received * feeBps) / 10_000;
         paid = received - fee;
         if (paid < o.minAmountOut) revert BelowMinimum(paid, o.minAmountOut);
-        o.amountOut = uint128(paid);
+        o.amountOut = SafeCast.toUint128(paid);
 
         IERC20 tOut = IERC20(o.tokenOut);
         if (fee > 0) tOut.safeTransfer(feeRecipient, fee);
@@ -283,16 +321,37 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
             // (recipient, amountIn, amountOutMin, path, payerIsUser)
             inputs[0] = abi.encode(address(this), amountIn, grossMin, route, false);
         } else {
+            PoolKey memory key = abi.decode(route, (PoolKey));
+            bool zeroForOne = key.currency0 == tokenIn;
             commands = abi.encodePacked(CMD_V4_SWAP);
-            bytes memory actions = abi.encodePacked(
-                kind == ROUTE_V4_SINGLE ? ACT_SWAP_EXACT_IN_SINGLE : ACT_SWAP_EXACT_IN, ACT_SETTLE, ACT_TAKE_ALL
-            );
+            bytes memory actions = abi.encodePacked(ACT_SWAP_EXACT_IN_SINGLE, ACT_SETTLE, ACT_TAKE_ALL);
             bytes[] memory params = new bytes[](3);
-            params[0] = route;
+            // ExactInputSingleParams. v4-periphery 1.x: (key, zeroForOne, amountIn, amountOutMinimum, hookData).
+            // Newer releases add uint256 minHopPriceX36 before hookData; 0 = no extra limit.
+            params[0] = kind == ROUTE_V4
+                ? abi.encode(V4Single(key, zeroForOne, uint128(amountIn), SafeCast.toUint128(grossMin), ""))
+                : abi.encode(V4SingleLatest(key, zeroForOne, uint128(amountIn), SafeCast.toUint128(grossMin), 0, ""));
             params[1] = abi.encode(tokenIn, amountIn, false); // pay exactly amountIn from the router's balance
             params[2] = abi.encode(tokenOut, grossMin); // everything out goes to this contract, at least grossMin
             inputs[0] = abi.encode(actions, params);
         }
+    }
+
+    struct V4Single {
+        PoolKey poolKey;
+        bool zeroForOne;
+        uint128 amountIn;
+        uint128 amountOutMinimum;
+        bytes hookData;
+    }
+
+    struct V4SingleLatest {
+        PoolKey poolKey;
+        bool zeroForOne;
+        uint128 amountIn;
+        uint128 amountOutMinimum;
+        uint256 minHopPriceX36;
+        bytes hookData;
     }
 
     // ------------------------------------------------------------------ admin
@@ -317,6 +376,32 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
         feeRecipient = recipient;
         feeBps = bps;
         emit FeeSet(recipient, bps);
+    }
+
+    /// @notice Approve a Uniswap v3 pool (by its two tokens and fee tier).
+    ///         Usable after POOL_DELAY, or immediately while no order has ever been placed.
+    function announceV3Pool(address tokenA, address tokenB, uint24 fee) external onlyOwner {
+        if (tokenA == address(0) || tokenB == address(0) || tokenA == tokenB) revert ZeroAddress();
+        bytes32 id = v3PoolId(tokenA, tokenB, fee);
+        uint64 from = _usableFrom();
+        poolUsableFrom[id] = from;
+        emit V3PoolAnnounced(id, tokenA, tokenB, fee, from);
+    }
+
+    /// @notice Approve a Uniswap v4 pool (its full PoolKey, including the hook contract).
+    function announceV4Pool(PoolKey calldata key) external onlyOwner {
+        if (key.currency0 == address(0) || uint160(key.currency0) >= uint160(key.currency1)) revert InvalidPath();
+        bytes32 id = v4PoolId(key);
+        uint64 from = _usableFrom();
+        if (poolUsableFrom[id] == 0) _v4Pools.push(key);
+        poolUsableFrom[id] = from;
+        emit V4PoolAnnounced(id, key, from);
+    }
+
+    /// @notice Stop using a pool. Takes effect immediately.
+    function disablePool(bytes32 id) external onlyOwner {
+        poolUsableFrom[id] = 0;
+        emit PoolDisabled(id);
     }
 
     /// @notice Stops new orders and executions. Cancelling always keeps working.
@@ -351,9 +436,28 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     function activeOrders(uint256 offset, uint256 limit) external view returns (uint256[] memory ids) {
         uint256 n = _active.length;
         if (offset >= n) return new uint256[](0);
-        uint256 end = offset + limit > n ? n : offset + limit;
+        uint256 end = limit > n - offset ? n : offset + limit;
         ids = new uint256[](end - offset);
         for (uint256 i = offset; i < end; i++) ids[i - offset] = _active[i];
+    }
+
+    function v3PoolId(address tokenA, address tokenB, uint24 fee) public pure returns (bytes32) {
+        (address t0, address t1) = tokenA < tokenB ? (tokenA, tokenB) : (tokenB, tokenA);
+        return keccak256(abi.encode(uint8(3), t0, t1, fee));
+    }
+
+    function v4PoolId(PoolKey memory key) public pure returns (bytes32) {
+        return keccak256(abi.encode(uint8(4), key));
+    }
+
+    function isPoolUsable(bytes32 id) public view returns (bool) {
+        uint64 from = poolUsableFrom[id];
+        return from != 0 && block.timestamp >= from;
+    }
+
+    /// @notice Every v4 pool ever announced (check isPoolUsable for each).
+    function v4Pools() external view returns (PoolKey[] memory) {
+        return _v4Pools;
     }
 
     /// @notice Minimum the swap itself must return so the owner still nets `minOut` after the fee.
@@ -381,11 +485,33 @@ contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
         if (IERC20(token).balanceOf(address(this)) - before != amount) revert InvalidAmount();
     }
 
-    function _checkPath(bytes calldata path, address tokenIn, address tokenOut) private pure {
+    function _checkPath(bytes calldata path, address tokenIn, address tokenOut) private view {
         uint256 len = path.length;
         if (len < ADDR + HOP || (len - ADDR) % HOP != 0) revert InvalidPath();
         if (address(bytes20(path[0:ADDR])) != tokenIn) revert InvalidPath();
         if (address(bytes20(path[len - ADDR:len])) != tokenOut) revert InvalidPath();
+        for (uint256 i = 0; i + ADDR < len; i += HOP) {
+            address a = address(bytes20(path[i:i + ADDR]));
+            uint24 fee = uint24(bytes3(path[i + ADDR:i + ADDR + 3]));
+            address b = address(bytes20(path[i + HOP:i + HOP + ADDR]));
+            bytes32 id = v3PoolId(a, b, fee);
+            if (!isPoolUsable(id)) revert PoolNotApproved(id);
+        }
+    }
+
+    function _checkV4(bytes calldata route, address tokenIn, address tokenOut) private view {
+        if (route.length != 160) revert InvalidPath();
+        PoolKey memory key = abi.decode(route, (PoolKey));
+        bool forward = key.currency0 == tokenIn && key.currency1 == tokenOut;
+        bool backward = key.currency0 == tokenOut && key.currency1 == tokenIn;
+        if (!forward && !backward) revert InvalidPath();
+        bytes32 id = v4PoolId(key);
+        if (!isPoolUsable(id)) revert PoolNotApproved(id);
+    }
+
+    function _usableFrom() private view returns (uint64) {
+        // Before anyone has placed an order there are no funds to protect, so setup is instant.
+        return nextOrderId == 1 ? uint64(block.timestamp) : uint64(block.timestamp) + POOL_DELAY;
     }
 
     function _addActive(uint256 id) private {

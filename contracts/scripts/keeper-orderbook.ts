@@ -7,58 +7,31 @@
  *   KEEPER_PRIVATE_KEY  the keeper wallet (the address you deployed with as KEEPER_ADDRESS)
  *   RPC_URL             optional, defaults to the public Robinhood Chain RPC
  *   KEEPER_INTERVAL     optional seconds between scans, default 30
- *   ROUTES_FILE         optional JSON of extra routes, see scripts/routes.example.json
  *
- * How it decides: for every active order it simulates executeOrder on each candidate
- * Uniswap route (v3 direct, v3 via WETH, v4 standard pools). The contract itself refuses
+ * How it decides: for every active order it simulates executeOrder on each route through
+ * pools APPROVED on the order book (v3 direct, v3 via WETH, approved v4 pools). The contract itself refuses
  * to sell below the owner's target, so a simulation only succeeds when the market really
  * pays the target. The route that pays the owner most is sent.
  */
 import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
+import { WETH, V3_FEES } from "./lib/pools";
 
 const { ethers } = hre;
 
-const WETH = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
-const V3_FACTORY = "0x1f7d7550b1b028f7571e69a784071f0205fd2efa";
-const V3_FEES = [100, 500, 3000, 10000];
-const V4_POOLS = [
-  { fee: 100, tickSpacing: 1 },
-  { fee: 500, tickSpacing: 10 },
-  { fee: 3000, tickSpacing: 60 },
-  { fee: 10000, tickSpacing: 200 },
-];
 const ZERO = ethers.ZeroAddress;
+const KEY = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
 const coder = ethers.AbiCoder.defaultAbiCoder();
 
 type Route = { kind: 0 | 1 | 2; data: string; label: string };
-type ExtraRoute =
-  | { token: string; type: "v3"; path: (string | number)[] }
-  | { token: string; type: "v4"; fee: number; tickSpacing: number; hooks?: string };
-
-const POOL_KEY = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
-// v4-periphery 1.x layout, and the newer layout with a per-hop price limit. The keeper tries both;
-// whichever the deployed router doesn't understand simply fails simulation.
-const V4_SINGLE_V1 = `tuple(${POOL_KEY} poolKey,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,bytes hookData)`;
-const V4_SINGLE_V2 = `tuple(${POOL_KEY} poolKey,bool zeroForOne,uint128 amountIn,uint128 amountOutMinimum,uint256 minHopPriceX36,bytes hookData)`;
-
-const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function v3Path(parts: (string | number)[]) {
   return ethers.solidityPacked(parts.map((_, i) => (i % 2 === 0 ? "address" : "uint24")), parts);
 }
 
-function v4Routes(tokenIn: string, tokenOut: string, amountIn: bigint, minOut: bigint, fee: number, tickSpacing: number, hooks = ZERO): Route[] {
-  const [c0, c1] = BigInt(tokenIn) < BigInt(tokenOut) ? [tokenIn, tokenOut] : [tokenOut, tokenIn];
-  const key = [c0, c1, fee, tickSpacing, hooks];
-  const zeroForOne = c0.toLowerCase() === tokenIn.toLowerCase();
-  return [
-    { kind: 1, data: coder.encode([V4_SINGLE_V1], [[key, zeroForOne, amountIn, minOut, "0x"]]), label: `v4 ${fee}/${tickSpacing}` },
-    { kind: 1, data: coder.encode([V4_SINGLE_V2], [[key, zeroForOne, amountIn, minOut, 0, "0x"]]), label: `v4 ${fee}/${tickSpacing} (new)` },
-  ];
-}
+const log = (...a: unknown[]) => console.log(new Date().toISOString(), ...a);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function main() {
   const key = (process.env.KEEPER_PRIVATE_KEY || "").trim();
@@ -73,35 +46,42 @@ async function main() {
   if (onChainKeeper.toLowerCase() !== wallet.address.toLowerCase())
     throw new Error(`This wallet (${wallet.address}) is not the order book's keeper (${onChainKeeper}).`);
 
-  const extra: ExtraRoute[] = process.env.ROUTES_FILE ? JSON.parse(fs.readFileSync(process.env.ROUTES_FILE, "utf8")) : [];
-  const factory = new ethers.Contract(V3_FACTORY, ["function getPool(address,address,uint24) view returns (address)"], ethers.provider);
-  const v3Cache = new Map<string, boolean>();
-  const v3Exists = async (a: string, b: string, fee: number) => {
-    const k = `${a}-${b}-${fee}`.toLowerCase();
-    if (!v3Cache.has(k)) {
-      try {
-        v3Cache.set(k, (await factory.getPool(a, b, fee)) !== ZERO);
-      } catch {
-        return false; // RPC hiccup: try again next scan
-      }
+  // Only pools approved on the order book can be used; the contract rejects anything else.
+  const usableCache = new Map<string, { ok: boolean; at: number }>();
+  const usable = async (id: string) => {
+    const c = usableCache.get(id);
+    if (c && Date.now() - c.at < 10 * 60_000) return c.ok;
+    let ok = false;
+    try {
+      ok = await book.isPoolUsable(id);
+    } catch {
+      return false;
     }
-    return v3Cache.get(k)!;
+    usableCache.set(id, { ok, at: Date.now() });
+    return ok;
   };
+  const v3Ok = async (a: string, b: string, fee: number) => usable(await book.v3PoolId(a, b, fee));
 
-  async function candidates(tokenIn: string, tokenOut: string, amountIn: bigint, grossMin: bigint): Promise<Route[]> {
+  async function candidates(tokenIn: string, tokenOut: string): Promise<Route[]> {
     const out: Route[] = [];
     for (const f of V3_FEES)
-      if (await v3Exists(tokenIn, tokenOut, f)) out.push({ kind: 0, data: v3Path([tokenIn, f, tokenOut]), label: `v3 ${f}` });
+      if (await v3Ok(tokenIn, tokenOut, f)) out.push({ kind: 0, data: v3Path([tokenIn, f, tokenOut]), label: `v3 ${f}` });
     for (const f1 of V3_FEES)
-      if (await v3Exists(tokenIn, WETH, f1))
+      if (await v3Ok(tokenIn, WETH, f1))
         for (const f2 of V3_FEES)
-          if (await v3Exists(WETH, tokenOut, f2))
+          if (await v3Ok(WETH, tokenOut, f2))
             out.push({ kind: 0, data: v3Path([tokenIn, f1, WETH, f2, tokenOut]), label: `v3 ${f1} via WETH ${f2}` });
-    for (const p of V4_POOLS) out.push(...v4Routes(tokenIn, tokenOut, amountIn, grossMin, p.fee, p.tickSpacing));
-    for (const r of extra) {
-      if (r.token.toLowerCase() !== tokenIn.toLowerCase()) continue;
-      if (r.type === "v3") out.push({ kind: 0, data: v3Path(r.path), label: "custom v3" });
-      else out.push(...v4Routes(tokenIn, tokenOut, amountIn, grossMin, r.fee, r.tickSpacing, r.hooks ?? ZERO));
+    const keys = await book.v4Pools();
+    for (const k of keys) {
+      const key = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: k.hooks };
+      const pair = [key.currency0.toLowerCase(), key.currency1.toLowerCase()];
+      if (!pair.includes(tokenIn.toLowerCase()) || !pair.includes(tokenOut.toLowerCase())) continue;
+      if (!(await usable(await book.v4PoolId(key)))) continue;
+      const data = coder.encode([KEY], [key]);
+      const label = `v4 ${key.fee}/${key.tickSpacing}${key.hooks !== ZERO ? " hooked" : ""}`;
+      // Two parameter layouts exist across Uniswap v4 router releases; whichever the router
+      // doesn't understand just fails simulation.
+      out.push({ kind: 1, data, label }, { kind: 2, data, label: `${label} (latest)` });
     }
     return out;
   }
@@ -119,9 +99,8 @@ async function main() {
       for (const id of ids) {
         const o = await book.getOrder(id);
         if (o.expiry !== 0n && BigInt(Math.floor(Date.now() / 1000)) > o.expiry) continue;
-        const grossMin: bigint = await book.grossMinimum(o.minAmountOut);
         let best: { route: Route; paid: bigint } | null = null;
-        for (const route of await candidates(o.tokenIn, o.tokenOut, o.amountIn, grossMin)) {
+        for (const route of await candidates(o.tokenIn, o.tokenOut)) {
           try {
             const paid: bigint = await book.executeOrder.staticCall(id, route.kind, route.data);
             if (!best || paid > best.paid) best = { route, paid };

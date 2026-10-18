@@ -61,9 +61,11 @@ The script:
 1. Refuses to run without your key, on the wrong chain, or with no gas.
 2. Checks every stock token and USDG on-chain (address, symbol, decimals).
 3. Deploys `StockGainsOrderBook` with the Uniswap UniversalRouter fixed forever.
-4. Allow-lists TSLA, NVDA, AAPL, PLTR, META, GOOGL, SPY and USDG.
-5. Saves `src\lib\contracts\deployed-orderbook.json` for the website.
-6. Verifies the source on Blockscout (retries if the explorer is slow).
+4. Finds the Uniswap v3 pools for each stock (direct to USDG and via WETH) and approves them,
+   plus any v4 pools you list in `scripts\v4-pools.json` (see "Uniswap pools" below).
+5. Allow-lists TSLA, NVDA, AAPL, PLTR, META, GOOGL, SPY and USDG.
+6. Saves `src\lib\contracts\deployed-orderbook.json` for the website.
+7. Verifies the source on Blockscout (retries if the explorer is slow).
 
 If verification fails, run it again later: `npm run verify:orderbook`
 
@@ -97,23 +99,48 @@ cd contracts
 npm run keeper
 ```
 
-It checks every 30 seconds. For each order it simulates selling through Uniswap (v3 pools, v3 via
-WETH, and standard v4 pools). The contract refuses any sale below the owner's target, so it only
-executes when the market really pays. Leave it running (a small always-on PC or VPS).
+It checks every 30 seconds. For each order it simulates selling through every **approved** pool.
+The contract refuses any sale below the owner's target, so it only executes when the market
+really pays, and it picks the route that pays the owner most. Leave it running (a small
+always-on PC or VPS).
 
-If a stock trades in a pool the keeper doesn't find automatically (e.g. a v4 pool with hooks),
-copy `scripts\routes.example.json` to `scripts\routes.json`, add the pool, and set
-`ROUTES_FILE=scripts/routes.json` in the keeper's `.env`.
+## Uniswap pools
+
+Orders can only be sold through pools the order book has approved. This stops anyone with the
+keeper key from routing orders through a pool they built to skim users' gains.
+
+- Pools approved during the deploy work straight away.
+- Pools added later only work **24 hours** after you add them (anyone can see the announcement
+  on-chain and cancel their orders if they don't trust it).
+
+Some stocks trade in Uniswap **v4** pools, which can't be found automatically. Before deploying
+(or later), copy `scripts\v4-pools.example.json` to `scripts\v4-pools.json` and list each pool's
+two tokens, fee, tick spacing and hooks address (shown on the pool's page in the Uniswap app or
+a DEX explorer; check the stock token address is the official Robinhood one). Then:
+
+```bat
+npm run pools
+```
+
+To stop using a pool immediately, call `disablePool(poolId)` from the owner wallet on Blockscout.
 
 ## Owner controls (deployer wallet)
 
 The owner can: change the keeper, change the fee (max 1%), add/remove tokens for new orders,
-pause new orders and executions. The owner **cannot** move, withdraw or freeze anyone's tokens,
+approve pools (24h delay once orders exist) or disable them, pause new orders and executions. The owner **cannot** move, withdraw or freeze anyone's tokens,
 and cannot change the swap router. Cancelling always works, even when paused.
 
 To change the keeper later, call `setKeeper(newAddress)` from the owner wallet on Blockscout
 ("Contract" tab → "Write contract").
 
+## What users should know
+
+- Like any limit order, an order is guaranteed **at least** its target, not the best price.
+- Robinhood (the stock token issuer) can pause its own tokens, e.g. around big corporate
+  actions. While a token is paused, no contract can move it, so cancelling waits until it's
+  unpaused.
+
 ## Not audited
 
-This contract has tests but no professional audit yet. Start with small amounts.
+This contract has tests and an internal review but no professional audit yet. Start with small
+amounts.

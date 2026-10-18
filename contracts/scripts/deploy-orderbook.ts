@@ -14,6 +14,7 @@
 import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
+import { approvePools } from "./lib/pools";
 
 const { ethers } = hre;
 
@@ -107,6 +108,13 @@ async function main() {
   const address = await book.getAddress();
   console.log(`  ✔ deployed at ${address}`);
   console.log(`    ${chain.explorer}/address/${address}`);
+
+  // Approve pools BEFORE allow-listing tokens: no order can exist yet, so they're usable at once.
+  // (Pools added after the first order wait 24h.)
+  console.log("\nApproving Uniswap pools…");
+  const approved = await approvePools(ethers, book as any, ethers.provider, STOCKS, USDG.address);
+  if (approved === 0)
+    console.warn("  ⚠ No pools approved. Orders can't execute until you add pools (scripts/v4-pools.json) and run: npm run pools");
 
   console.log("\nAllow-listing tokens…");
   for (const t of Object.values(tokens)) {

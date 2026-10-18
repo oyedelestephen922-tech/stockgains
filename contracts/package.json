@@ -9,7 +9,8 @@
     "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network robinhoodMainnet",
     "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network robinhoodMainnet",
     "keeper": "hardhat run scripts/keeper-orderbook.ts --network robinhoodMainnet",
-    "balance": "hardhat run scripts/check-balance.ts --network robinhoodMainnet"
+    "balance": "hardhat run scripts/check-balance.ts --network robinhoodMainnet",
+    "pools": "hardhat run scripts/approve-pools.ts --network robinhoodMainnet"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

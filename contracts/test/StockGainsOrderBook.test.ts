@@ -13,6 +13,14 @@ const path = (...parts: (string | number)[]) =>
     parts
   );
 
+const ZERO = "0x0000000000000000000000000000000000000000";
+const poolKey = (a: string, b: string, fee: number, tickSpacing: number, hooks = ZERO) => {
+  const [c0, c1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a];
+  return { currency0: c0, currency1: c1, fee, tickSpacing, hooks };
+};
+const KEY = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
+const encodeKey = (k: ReturnType<typeof poolKey>) => ethers.AbiCoder.defaultAbiCoder().encode([KEY], [k]);
+
 describe("StockGainsOrderBook", () => {
   async function setup(feeBps = 0) {
     const [owner, keeper, alice, bob, feeTo, thief] = await ethers.getSigners();
@@ -35,8 +43,16 @@ describe("StockGainsOrderBook", () => {
     await nvda.connect(alice).approve(book, ethers.MaxUint256);
     await nvda.connect(bob).approve(book, ethers.MaxUint256);
 
+    // Approved pools (instant, because no order exists yet).
+    await book.announceV3Pool(nvda, usdg, 3000);
+    await book.announceV3Pool(nvda, weth, 3000);
+    await book.announceV3Pool(weth, usdg, 500);
+    const v4Key = poolKey(await nvda.getAddress(), await usdg.getAddress(), 3000, 60);
+    await book.announceV4Pool(v4Key);
+
     const route = path(await nvda.getAddress(), 3000, await usdg.getAddress());
-    return { owner, keeper, alice, bob, feeTo, thief, nvda, usdg, weth, router, book, route };
+    const v4Route = encodeKey(v4Key);
+    return { owner, keeper, alice, bob, feeTo, thief, nvda, usdg, weth, router, book, route, v4Key, v4Route };
   }
 
   // Alice: 10 NVDA, target at least 2,000 USDG (=$200/share)
@@ -126,36 +142,39 @@ describe("StockGainsOrderBook", () => {
     it("supports Uniswap v4 pools, with the payout and minimum written by the contract", async () => {
       const c = await setup(100);
       await create(c);
-      const coder = ethers.AbiCoder.defaultAbiCoder();
-      // the mock's stand-in for v4 ExactInputSingleParams
-      const v4 = coder.encode(["address", "address", "uint256"], [await c.nvda.getAddress(), await c.usdg.getAddress(), E18(10)]);
-      await c.book.connect(c.keeper).executeOrder(1, 1, v4);
+      await c.book.connect(c.keeper).executeOrder(1, 1, c.v4Route);
       expect(await c.router.lastCommands()).to.equal("0x10");
       expect(await c.usdg.balanceOf(c.feeTo.address)).to.equal(E6(21));
       expect(await c.usdg.balanceOf(c.alice.address)).to.equal(E6(2079));
       expect(await c.nvda.balanceOf(c.router)).to.equal(0n);
     });
 
-    it("v4: a route that doesn't swap exactly the order's tokens reverts", async () => {
+    it("v4: works with the newer router parameter layout too", async () => {
       const c = await setup();
       await create(c);
-      const coder = ethers.AbiCoder.defaultAbiCoder();
-      const tooMuch = coder.encode(["address", "address", "uint256"], [await c.nvda.getAddress(), await c.usdg.getAddress(), E18(20)]);
-      await expect(c.book.connect(c.keeper).executeOrder(1, 2, tooMuch)).to.be.revertedWith("CurrencyNotSettled");
-      const wrongOut = coder.encode(["address", "address", "uint256"], [await c.nvda.getAddress(), await c.weth.getAddress(), E18(10)]);
-      await expect(c.book.connect(c.keeper).executeOrder(1, 1, wrongOut)).to.be.revertedWith("CurrencyNotSettled");
-      expect((await c.book.getOrder(1)).status).to.equal(1);
+      await c.router.setLatestLayout(true);
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, c.v4Route)).to.be.revertedWith("mock: layout");
+      await c.book.connect(c.keeper).executeOrder(1, 2, c.v4Route);
+      expect(await c.usdg.balanceOf(c.alice.address)).to.equal(E6(2100));
+    });
+
+    it("v4: a pool that isn't for this order's tokens is rejected", async () => {
+      const c = await setup();
+      await create(c);
+      const other = poolKey(await c.nvda.getAddress(), await c.weth.getAddress(), 3000, 60);
+      await c.book.announceV4Pool(other);
+      await time.increase(86400);
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, encodeKey(other))).to.be.revertedWithCustomError(c.book, "InvalidPath");
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, c.v4Route + "00")).to.be.revertedWithCustomError(c.book, "InvalidPath");
     });
 
     it("v4: the market below target leaves the order untouched", async () => {
       const c = await setup();
       await create(c);
       await c.router.setRate(c.nvda, c.usdg, E6(150));
-      const coder = ethers.AbiCoder.defaultAbiCoder();
-      const v4 = coder.encode(["address", "address", "uint256"], [await c.nvda.getAddress(), await c.usdg.getAddress(), E18(10)]);
-      await expect(c.book.connect(c.keeper).executeOrder(1, 1, v4)).to.be.revertedWith("V3TooLittleReceived");
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, c.v4Route)).to.be.revertedWith("V3TooLittleReceived");
       await c.router.setMode(3, ethers.ZeroAddress); // IgnoreMinimum
-      await expect(c.book.connect(c.keeper).executeOrder(1, 1, v4)).to.be.revertedWithCustomError(c.book, "BelowMinimum");
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, c.v4Route)).to.be.revertedWithCustomError(c.book, "BelowMinimum");
       expect(await c.nvda.balanceOf(c.book)).to.equal(E18(10));
     });
 
@@ -259,7 +278,67 @@ describe("StockGainsOrderBook", () => {
     });
   });
 
+  describe("approved pools", () => {
+    it("the keeper can't use a pool that isn't approved (v3 hop or v4 key, e.g. one an attacker built)", async () => {
+      const c = await setup();
+      await create(c);
+      const unapprovedFee = path(await c.nvda.getAddress(), 10000, await c.usdg.getAddress());
+      await expect(c.book.connect(c.keeper).executeOrder(1, 0, unapprovedFee)).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+      const fake = await (await ethers.getContractFactory("MockERC20")).deploy("Fake", "FAKE", 18, 0);
+      const viaFake = path(await c.nvda.getAddress(), 3000, await fake.getAddress(), 3000, await c.usdg.getAddress());
+      await expect(c.book.connect(c.keeper).executeOrder(1, 0, viaFake)).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+      const hooked = poolKey(await c.nvda.getAddress(), await c.usdg.getAddress(), 3000, 60, c.thief.address);
+      await expect(c.book.connect(c.keeper).executeOrder(1, 1, encodeKey(hooked))).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+    });
+
+    it("once orders exist, a new pool only works after a public 24h delay", async () => {
+      const c = await setup();
+      await create(c);
+      await expect(c.book.announceV3Pool(c.nvda, c.usdg, 10000)).to.emit(c.book, "V3PoolAnnounced");
+      const r = path(await c.nvda.getAddress(), 10000, await c.usdg.getAddress());
+      await expect(c.book.connect(c.keeper).executeOrder(1, 0, r)).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+      await time.increase(86400 - 10);
+      await expect(c.book.connect(c.keeper).executeOrder(1, 0, r)).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+      await time.increase(20);
+      await c.book.connect(c.keeper).executeOrder(1, 0, r);
+    });
+
+    it("re-announcing an approved pool can't skip the delay, and disabling is immediate", async () => {
+      const c = await setup();
+      await create(c);
+      const id = await c.book.v3PoolId(c.nvda, c.usdg, 3000);
+      await c.book.disablePool(id);
+      await expect(c.book.connect(c.keeper).executeOrder(1, 0, c.route)).to.be.revertedWithCustomError(c.book, "PoolNotApproved");
+      await c.book.announceV3Pool(c.nvda, c.usdg, 3000);
+      expect(await c.book.isPoolUsable(id)).to.equal(false);
+      await time.increase(86401);
+      expect(await c.book.isPoolUsable(id)).to.equal(true);
+    });
+
+    it("only the owner manages pools, and the keeper can list v4 pools", async () => {
+      const c = await setup();
+      await expect(c.book.connect(c.keeper).announceV3Pool(c.nvda, c.usdg, 500)).to.be.revertedWithCustomError(c.book, "OwnableUnauthorizedAccount");
+      await expect(c.book.connect(c.keeper).announceV4Pool(c.v4Key)).to.be.revertedWithCustomError(c.book, "OwnableUnauthorizedAccount");
+      await expect(c.book.connect(c.keeper).disablePool(ethers.ZeroHash)).to.be.revertedWithCustomError(c.book, "OwnableUnauthorizedAccount");
+      const pools = await c.book.v4Pools();
+      expect(pools.length).to.equal(1);
+      expect(pools[0].fee).to.equal(3000n);
+    });
+  });
+
   describe("cancelling and updating", () => {
+    it("anyone can close an expired order, and the tokens go back to its owner", async () => {
+      const c = await setup();
+      const expiry = (await time.latest()) + 3600;
+      await create(c, E6(2000), expiry);
+      await expect(c.book.connect(c.bob).cancelExpired(1)).to.be.revertedWithCustomError(c.book, "NotExpired");
+      await time.increase(3601);
+      const before = await c.nvda.balanceOf(c.alice.address);
+      await c.book.connect(c.bob).cancelExpired(1);
+      expect(await c.nvda.balanceOf(c.alice.address)).to.equal(before + E18(10));
+      expect(await c.book.activeOrderCount()).to.equal(0n);
+    });
+
     it("the owner of an order can cancel and gets every token back", async () => {
       const c = await setup();
       await create(c);
@@ -328,6 +407,13 @@ describe("StockGainsOrderBook", () => {
       await c.book.setKeeper(c.bob.address);
       await expect(c.book.connect(c.keeper).executeOrder(1, 0, c.route)).to.be.revertedWithCustomError(c.book, "NotKeeper");
       await c.book.connect(c.bob).executeOrder(1, 0, c.route);
+    });
+
+    it("paging with a huge limit doesn't overflow", async () => {
+      const c = await setup();
+      await create(c);
+      expect(await c.book.activeOrders(0, ethers.MaxUint256)).to.deep.equal([1n]);
+      expect(await c.book.activeOrders(5, ethers.MaxUint256)).to.deep.equal([]);
     });
 
     it("pages through active orders correctly as orders close", async () => {
