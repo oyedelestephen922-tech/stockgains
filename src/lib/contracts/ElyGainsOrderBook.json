@@ -522,7 +522,7 @@
             }
           ],
           "indexed": false,
-          "internalType": "struct StockGainsOrderBook.PoolKey",
+          "internalType": "struct ElyGainsOrderBook.PoolKey",
           "name": "key",
           "type": "tuple"
         },
@@ -698,7 +698,7 @@
               "type": "address"
             }
           ],
-          "internalType": "struct StockGainsOrderBook.PoolKey",
+          "internalType": "struct ElyGainsOrderBook.PoolKey",
           "name": "key",
           "type": "tuple"
         }
@@ -894,7 +894,7 @@
               "type": "uint64"
             },
             {
-              "internalType": "enum StockGainsOrderBook.Status",
+              "internalType": "enum ElyGainsOrderBook.Status",
               "name": "status",
               "type": "uint8"
             },
@@ -904,7 +904,7 @@
               "type": "uint128"
             }
           ],
-          "internalType": "struct StockGainsOrderBook.Order",
+          "internalType": "struct ElyGainsOrderBook.Order",
           "name": "",
           "type": "tuple"
         }
@@ -1250,7 +1250,7 @@
               "type": "address"
             }
           ],
-          "internalType": "struct StockGainsOrderBook.PoolKey",
+          "internalType": "struct ElyGainsOrderBook.PoolKey",
           "name": "key",
           "type": "tuple"
         }
@@ -1298,7 +1298,7 @@
               "type": "address"
             }
           ],
-          "internalType": "struct StockGainsOrderBook.PoolKey[]",
+          "internalType": "struct ElyGainsOrderBook.PoolKey[]",
           "name": "",
           "type": "tuple[]"
         }

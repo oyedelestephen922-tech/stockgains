@@ -42,9 +42,9 @@ function TopNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="Stock Gains home">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="ElyGains home">
           <SGLogo size={32} />
-          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">STOCK GAINS</span>
+          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">ELYGAINS</span>
         </Link>
 
         <nav className="ml-2 hidden items-center gap-0.5 lg:flex" aria-label="Main">
@@ -98,7 +98,7 @@ function TopNav() {
             </div>
             <div className="flex items-center justify-between border-t border-border px-4 py-3">
               <MarketStatus />
-              <span className="text-xs text-muted">Robinhood Chain</span>
+              <span className="text-xs text-muted">Elysium</span>
             </div>
           </motion.nav>
         )}

@@ -6,8 +6,8 @@ import { Providers } from "./providers";
 import { themeInitScript } from "@/store/theme-provider";
 
 export const metadata: Metadata = {
-  title: { default: "Stock Gains — Set your gain. Take profit automatically.", template: "%s · Stock Gains" },
-  description: "Choose a stock, set your profit target, and let Stock Gains trigger your take-profit order when the target is reached.",
+  title: { default: "ElyGains — Set your gain. Take profit automatically.", template: "%s · ElyGains" },
+  description: "Take-profit orders for tokenized stocks on Elysium. Choose an xStock, set your target, and ElyGains sells through Uniswap when it's reached.",
   icons: { icon: "/icon.svg" },
 };
 

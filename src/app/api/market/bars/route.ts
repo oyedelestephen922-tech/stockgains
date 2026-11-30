@@ -1,11 +1,10 @@
-// GET /api/market/bars?symbol=AAPL&range=1D  → price history for charts
+// GET /api/market/bars?symbol=NVDA&range=1D  → price history for charts (Hyperliquid spot)
 import { NextResponse } from "next/server";
-import { alpacaConfigured, getBars, isRange } from "@/lib/server/alpaca";
+import { getBars, isRange } from "@/lib/server/hyperliquid";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  if (!alpacaConfigured()) return NextResponse.json({ error: "not_configured" }, { status: 503 });
   const q = new URL(req.url).searchParams;
   const symbol = (q.get("symbol") ?? "").toUpperCase();
   const range = q.get("range") ?? "1D";

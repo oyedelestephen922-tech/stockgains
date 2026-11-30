@@ -1,10 +1,8 @@
-# Stock Gains
+# ElyGains
 
-**Stocks in. Gains out.** Pick a stock, set your target gain, and let the take-profit order trigger when the target is reached.
+**Take-profit orders for tokenized stocks on Elysium.** Pick an xStock you hold (like wNVDAx), set your target price, and ElyGains sells it through Uniswap the moment the market pays your price, sending USDC straight to your wallet.
 
-Built with Next.js 14, React, TypeScript, Tailwind CSS, shadcn/ui-style components, Framer Motion, Recharts and Supabase.
-
-> **Important:** this build uses **simulated prices and simulated execution**. No real trades are placed. The places to plug in real services are clearly marked (see "Going live" below).
+Built with Next.js 14, React, TypeScript, Tailwind CSS, Framer Motion, Recharts, wagmi/viem and Supabase. Contracts in `contracts/` (Hardhat).
 
 ---
 
@@ -56,52 +54,25 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 
 ---
 
-## Real stock prices (Alpaca, free)
+## Live prices (Hyperliquid, no key needed)
 
-Without keys the site uses a clearly labelled **simulated** price feed. To show **real prices**:
+The xStocks on Elysium also trade as spot markets on Hyperliquid (NVIDIA xStock is `@702`, Anthropic xStock is `@1192`). The app's server routes (`/api/market/quotes`, `/api/market/bars`) read those public prices, so there are no API keys to set up. If Hyperliquid can't be reached, the app falls back to a clearly labelled simulated feed.
 
-1. Sign up free at https://alpaca.markets (email only; works from any country). A "paper" account is all you need.
-2. In the Alpaca dashboard, open **API Keys** (right side of the Home page) and click **Generate New Keys**. Copy the **Key ID** and **Secret Key** (the secret is shown only once).
-3. Add them as environment variables:
-   - **Locally:** create a file called `.env.local` in the project folder with
-     ```
-     ALPACA_API_KEY_ID=your-key-id
-     ALPACA_API_SECRET_KEY=your-secret-key
-     ```
-     then restart `npm run dev`.
-   - **On Vercel:** Settings → Environment Variables → add both, then Redeploy.
+To add a stock, add it to `src/data/mock/stocks.ts` (with its Hyperliquid spot coin) and to `contracts/scripts/lib/elysium.ts`.
 
-The keys are only used by the app's server routes (`/api/market/quotes`, `/api/market/bars`), never sent to the browser, and `.env.local` is ignored by Git. The free plan gives real-time prices from the IEX exchange (very close to the full market price) and refreshes every 15 seconds; prices only move while the US market is open.
+## Wallet connection (Elysium)
 
-## Real stock prices (Alpaca)
-
-Prices come from **Alpaca Market Data** through this app's own server routes (`/api/market/quotes`, `/api/market/bars`), so your keys are never sent to visitors' browsers. Without keys, the app uses a clearly labelled simulated feed.
-
-1. Sign up free at https://alpaca.markets with your email (a **Paper** account is enough and is available worldwide).
-2. In the Alpaca dashboard, open **API Keys → Generate New Keys** and copy the **Key ID** and **Secret Key**.
-3. **On your computer:** create a file named `.env.local` in the project folder containing:
-   ```
-   ALPACA_API_KEY_ID=your_key_id
-   ALPACA_API_SECRET_KEY=your_secret_key
-   ```
-   then restart `npm run dev`. (`.env.local` is in `.gitignore`, so it never goes to GitHub.)
-4. **On Vercel:** Settings → Environment Variables → add the same two names and values → Redeploy.
-
-The free plan gives real-time prices from the IEX exchange (very close to the full-market price for big stocks like these) and refreshes every 15 seconds while the page is open. Prices only move while the market trades; the top bar shows whether the NYSE is open.
-
-## Wallet connection (Robinhood Chain)
-
-The **Connect wallet** button (top right of the dashboard) works with any browser wallet: MetaMask, Rabby, Coinbase Wallet, Brave and others are detected automatically. Each gain order is **signed by the connected wallet** before it activates. Signing is free and moves no funds.
+The **Connect wallet** button works with any browser wallet: MetaMask, Rabby, Coinbase Wallet, Brave and others are detected automatically.
 
 | Setting | Value |
 |---|---|
-| `NEXT_PUBLIC_CHAIN=testnet` (default) | Robinhood Chain Testnet, chain ID 46630. Free test ETH: https://faucet.testnet.chain.robinhood.com |
-| `NEXT_PUBLIC_CHAIN=mainnet` | Robinhood Chain, chain ID 4663 (real funds) |
+| Network | Elysium, chain ID 99901, gas paid in HYPE |
+| `NEXT_PUBLIC_ELYSIUM_RPC_URL` | Optional. Defaults to `https://rpc.elysium.kinetiq.xyz` |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Optional. Lets phone wallets connect by QR code. Free ID at https://cloud.reown.com |
 
-If your wallet doesn't know the network yet, pressing **Switch to Robinhood Chain** asks it to add it.
+If your wallet doesn't know Elysium yet, pressing **Switch to Elysium** asks it to add it. Users need a little HYPE on Elysium for gas: https://elysium.kinetiq.xyz/docs/token-bridging-on-elysium
 
-**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`) and the site runs with `NEXT_PUBLIC_CHAIN=mainnet`, "Set gain" places a real order: your stock tokens are held by the `StockGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDG. The keeper (`npm run keeper` in `contracts`) executes them. Until then, orders are signed and watched in the app only.
+**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`), "Set gain" places a real order: your xStock tokens are held by the `ElyGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDC. The keeper (`npm run keeper` in `contracts`) executes them. Until it's deployed, orders are signed and watched in the app only.
 
 ## How the code is organised
 
@@ -109,14 +80,14 @@ If your wallet doesn't know the network yet, pressing **Switch to Robinhood Chai
 src/
   app/                 Pages (routes). (app)/ shows the connect-wallet screen until a wallet is connected
   components/
-    brand/             SG mark (SVG) and the rotating SGLogo
+    brand/             EG mark (SVG) and the rotating logo
     wallet/            Connect button, wallet menu, connect screen (WalletGate)
     gain/              Gain setter, 5-step order flow, orders table, trigger screen
     charts/            Recharts wrappers
     layout/            App shell (sidebar, top bar, mobile nav), theme toggle
     ui/                Buttons, cards, inputs, dialogs (shadcn/ui conventions)
   lib/
-    chains.ts          Robinhood Chain mainnet/testnet definitions
+    chains.ts          Elysium network definition
     wagmi.ts           Wallet connection config
     types.ts           Data models: Stock, GainOrder, Position, ...
     gain-math.ts       Target / gain / distance calculations
@@ -125,7 +96,7 @@ src/
     analytics-service, user-service, auth-service (wallet sign-in), activity-service
     wallet-service.ts  Order-signing message + friendly wallet errors
     providers/
-      market-data.ts   Live (Alpaca) + simulated price feeds, picked automatically
+      market-data.ts   Live (Hyperliquid) + simulated price feeds, picked automatically
       execution.ts     ← plug in a real brokerage here
     repositories/      Mock (browser) or Supabase storage, same interface
   store/               React state: auth, theme, toasts, gain store

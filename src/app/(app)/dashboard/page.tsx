@@ -34,7 +34,7 @@ export default function DashboardPage() {
   return (
     <div className="mx-auto max-w-7xl">
       <PageHeader
-        title={user.isGuest ? "Welcome to Stock Gains" : "Welcome back"}
+        title={user.isGuest ? "Welcome to ElyGains" : "Welcome back"}
         subtitle={user.isGuest ? "You're looking at a live preview with sample data. Connect a wallet to make it yours." : `Wallet ${user.displayName}: your targets, your orders, your gains.`}
         action={<Link href="/gain-orders/new" className={buttonVariants()}><Plus className="h-4 w-4" />Set a gain</Link>}
       />

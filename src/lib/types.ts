@@ -50,11 +50,11 @@ export interface GainOrder {
   /** Wallet that signed the order authorization */
   walletAddress?: string | null;
   authorizationSignature?: string | null;
-  /** On-chain order ID if created on Robinhood Chain */
+  /** On-chain order ID if created on Elysium */
   onChainOrderId?: number | null;
   /** Contract holding the order (missing = the previous vault) */
   onChainContract?: string | null;
-  /** Transaction hash on Robinhood Chain explorer */
+  /** Transaction hash on the Elysium explorer */
   txHash?: string | null;
 }
 

@@ -1,5 +1,5 @@
 "use client";
-// The "Gain engine": the rotating SG logo at the heart of a target ring.
+// The "Gain engine": the rotating EG logo at the heart of a target ring.
 // The ring fills like a price climbing to its target, then the gain triggers
 // and the loop starts again. The logo itself is the button to set a gain.
 import Link from "next/link";
@@ -97,7 +97,7 @@ export function useGainLoop(paused = false) {
 
 type Loop = ReturnType<typeof useGainLoop>;
 
-/** The dial: target ring + spinning SG logo (the logo is the "set a gain" button). */
+/** The dial: target ring + spinning EG logo (the logo is the "set a gain" button). */
 export function GainDial({ loop, className, logoSize = 128 }: { loop: Loop; className?: string; logoSize?: number }) {
   const { p, triggered, cycle, reduced, price } = loop;
   const R = 44;

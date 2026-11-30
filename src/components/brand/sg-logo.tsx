@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { SGMark, type SGTone } from "./sg-mark";
 
 /**
- * Signature animated SG logo. Each completed rotation flips the tile:
+ * Signature animated EG logo. Each completed rotation flips the tile:
  * 1st → red, 2nd → black, 3rd → red … (starts black so the first turn lands on red).
  */
 export function SGLogo({
@@ -50,7 +50,7 @@ export function SGWordmark({ size = 32, animated = true }: { size?: number; anim
   return (
     <span className="inline-flex items-center gap-2.5">
       <SGLogo size={size} animated={animated} />
-      <span className="font-display text-[15px] font-semibold tracking-tight">Stock Gains</span>
+      <span className="font-display text-[15px] font-semibold tracking-tight">ElyGains</span>
     </span>
   );
 }

@@ -33,10 +33,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
 
   const positions: Position[] = [
     { symbol: "NVDA", shares: 10, cost: round2(px("NVDA") * 0.9) },
-    { symbol: "AAPL", shares: 15, cost: round2(px("AAPL") * 0.93) },
-    { symbol: "TSLA", shares: 5, cost: round2(px("TSLA") * 0.94) },
-    { symbol: "MSFT", shares: 4, cost: round2(px("MSFT") * 0.95) },
-    { symbol: "META", shares: 3, cost: round2(px("META") * 0.94) },
+    { symbol: "ANT", shares: 4, cost: round2(px("ANT") * 0.93) },
   ].map((p, i) => ({
     id: `pos_seed_${i}`,
     userId,
@@ -50,9 +47,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
   // entry just under today's price; every target sits above the market
   const open: [string, number, number, number][] = [
     ["NVDA", 6, round2(px("NVDA") * 0.985), 8],
-    ["AAPL", 10, round2(px("AAPL") * 0.99), 5],
-    ["META", 2, round2(px("META") * 0.985), 10],
-    ["TSLA", 5, round2(px("TSLA") * 0.98), 15],
+    ["ANT", 2, round2(px("ANT") * 0.99), 10],
   ];
   const gainOrders: GainOrder[] = open.map(([symbol, shares, entry, pct], i) => {
     const created = daysAgo(4 - i, 3);
@@ -73,7 +68,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
 
   const transactions: Transaction[] = [];
   const activity: ActivityLog[] = [];
-  const symbols = ["NVDA", "AAPL", "MSFT", "AMZN", "META", "GOOGL", "COIN", "TSLA"];
+  const symbols = ["NVDA", "ANT"];
   for (let i = 0; i < 14; i++) {
     const symbol = symbols[Math.floor(r() * symbols.length)];
     const base = px(symbol) * (0.82 + r() * 0.14);
@@ -156,7 +151,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
     {
       id: "ntf_welcome",
       userId,
-      title: "Welcome to Stock Gains",
+      title: "Welcome to ElyGains",
       body: "You're in demo mode. Prices are simulated and no real trades are placed.",
       read: false,
       createdAt: daysAgo(0, 1),

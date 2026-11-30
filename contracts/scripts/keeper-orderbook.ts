@@ -1,22 +1,22 @@
 /**
- * Stock Gains keeper: executes gain orders once the market can pay their target.
+ * ElyGains keeper: executes gain orders once the market can pay their target.
  *
  *   npm run keeper
  *
  * Run this on the keeper's own machine. Reads from contracts/.env:
  *   KEEPER_PRIVATE_KEY  the keeper wallet (the address you deployed with as KEEPER_ADDRESS)
- *   RPC_URL             optional, defaults to the public Robinhood Chain RPC
+ *   ELYSIUM_RPC_URL     optional, defaults to the public Elysium RPC
  *   KEEPER_INTERVAL     optional seconds between scans, default 30
  *
  * How it decides: for every active order it simulates executeOrder on each route through
- * pools APPROVED on the order book (v3 direct, v3 via WETH, approved v4 pools). The contract itself refuses
+ * pools APPROVED on the order book (v3 direct, v3 via WHYPE, approved v4 pools). The contract itself refuses
  * to sell below the owner's target, so a simulation only succeeds when the market really
  * pays the target. The route that pays the owner most is sent.
  */
 import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
-import { WETH, V3_FEES } from "./lib/pools";
+import { HUB, V3_FEES } from "./lib/pools";
 
 const { ethers } = hre;
 
@@ -39,7 +39,7 @@ async function main() {
   const wallet = new ethers.Wallet(key.startsWith("0x") ? key : `0x${key}`, ethers.provider);
 
   const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/deployed-orderbook.json"), "utf8"));
-  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/StockGainsOrderBook.json"), "utf8"));
+  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/ElyGainsOrderBook.json"), "utf8"));
   const book = new ethers.Contract(d.orderBook, abi, wallet);
 
   const onChainKeeper: string = await book.keeper();
@@ -67,10 +67,10 @@ async function main() {
     for (const f of V3_FEES)
       if (await v3Ok(tokenIn, tokenOut, f)) out.push({ kind: 0, data: v3Path([tokenIn, f, tokenOut]), label: `v3 ${f}` });
     for (const f1 of V3_FEES)
-      if (await v3Ok(tokenIn, WETH, f1))
+      if (await v3Ok(tokenIn, HUB, f1))
         for (const f2 of V3_FEES)
-          if (await v3Ok(WETH, tokenOut, f2))
-            out.push({ kind: 0, data: v3Path([tokenIn, f1, WETH, f2, tokenOut]), label: `v3 ${f1} via WETH ${f2}` });
+          if (await v3Ok(HUB, tokenOut, f2))
+            out.push({ kind: 0, data: v3Path([tokenIn, f1, HUB, f2, tokenOut]), label: `v3 ${f1} via WHYPE ${f2}` });
     const keys = await book.v4Pools();
     for (const k of keys) {
       const key = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: k.hooks };
