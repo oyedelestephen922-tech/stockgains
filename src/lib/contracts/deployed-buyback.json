@@ -1,0 +1,13 @@
+{
+  "network": "Elysium",
+  "chainId": 99901,
+  "address": "",
+  "operator": "",
+  "feeBps": 0,
+  "maxPerBuy": "0",
+  "gains": "",
+  "constructorArgs": [],
+  "deployTx": "",
+  "deployedAt": "",
+  "_note": "Placeholder until you run npm run deploy:buyback. The deploy script overwrites this file."
+}

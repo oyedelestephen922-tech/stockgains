@@ -5,12 +5,14 @@
   "description": "ElyGains take-profit order book for tokenized stocks on Elysium",
   "scripts": {
     "compile": "hardhat compile",
-    "test": "hardhat test test/ElyGainsOrderBook.test.ts",
+    "test": "hardhat test",
     "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network elysium",
     "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network elysium",
     "keeper": "hardhat run scripts/keeper-orderbook.ts --network elysium",
     "balance": "hardhat run scripts/check-balance.ts --network elysium",
-    "pools": "hardhat run scripts/approve-pools.ts --network elysium"
+    "pools": "hardhat run scripts/approve-pools.ts --network elysium",
+    "deploy:buyback": "hardhat run scripts/deploy-buyback.ts --network elysium",
+    "buyback:gains": "hardhat run scripts/buyback-set-gains.ts --network elysium"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

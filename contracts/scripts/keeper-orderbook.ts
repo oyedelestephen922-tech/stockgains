@@ -122,6 +122,42 @@ async function main() {
     }
   }
 
+  // ---------------------------------------------------------------- $GAINS buyback & burn
+  // If the buyback is deployed and this wallet is its operator, spend collected fees on $GAINS
+  // every BUYBACK_INTERVAL minutes (default 60) once at least BUYBACK_MIN_USDC (default 5) is there.
+  const bbFile = path.resolve(__dirname, "../../src/lib/contracts/deployed-buyback.json");
+  let buyback: any = null;
+  if (fs.existsSync(bbFile)) {
+    const bb = JSON.parse(fs.readFileSync(bbFile, "utf8"));
+    if (bb.address) {
+      const art = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/GainsBuyback.json"), "utf8"));
+      const c = new ethers.Contract(bb.address, art.abi, wallet);
+      if (((await c.operator()) as string).toLowerCase() === wallet.address.toLowerCase()) buyback = c;
+      else log(`buyback ${bb.address}: this wallet isn't its operator, skipping buybacks`);
+    }
+  }
+  const bbEvery = Math.max(5, Number(process.env.BUYBACK_INTERVAL || 60)) * 60_000;
+  const bbMin = ethers.parseUnits(String(process.env.BUYBACK_MIN_USDC || "5"), 6);
+  const bbSlippageBps = BigInt(Math.min(500, Math.max(10, Number(process.env.BUYBACK_SLIPPAGE_BPS || 100))));
+  let lastBuyback = 0;
+
+  async function runBuyback() {
+    if (!buyback || Date.now() - lastBuyback < bbEvery) return;
+    lastBuyback = Date.now();
+    if ((await buyback.gains()) === ZERO || (await buyback.route()) === "0x") return;
+    const bal: bigint = await buyback.usdcBalance();
+    if (bal < bbMin) return;
+    const max: bigint = await buyback.maxPerBuy();
+    const amount = bal < max ? bal : max;
+    const quote: bigint = await buyback.buyAndBurn.staticCall(amount, 1n);
+    const minOut = (quote * (10_000n - bbSlippageBps)) / 10_000n;
+    if (minOut === 0n) return;
+    log(`buyback: spending ${ethers.formatUnits(amount, 6)} USDC on $GAINS (expect ~${ethers.formatUnits(quote, 18)})…`);
+    const tx = await buyback.buyAndBurn(amount, minOut);
+    const rc = await tx.wait();
+    log(`buyback: burned in ${rc?.hash}`);
+  }
+
   const interval = Math.max(10, Number(process.env.KEEPER_INTERVAL || 30)) * 1000;
   log(`keeper ${wallet.address} watching order book ${d.orderBook} every ${interval / 1000}s`);
   for (;;) {
@@ -129,6 +165,11 @@ async function main() {
       await scan();
     } catch (e: any) {
       log("scan error:", e?.shortMessage || e?.message || e);
+    }
+    try {
+      await runBuyback();
+    } catch (e: any) {
+      log("buyback skipped:", e?.shortMessage || e?.message || e);
     }
     await sleep(interval);
   }
