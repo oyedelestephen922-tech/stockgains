@@ -1,5 +1,5 @@
-// DEMO CATALOG — illustrative reference prices only, not live market data.
-// Replace by connecting a real provider in services/providers/market-data.ts.
+// Stocks tradable on ElyGains: xStocks on Elysium (see contracts/scripts/lib/elysium.ts).
+// basePrice/previousClose are only used by the labelled demo feed when live prices are unavailable.
 import type { StockSector } from "@/lib/types";
 
 export interface CatalogEntry {
@@ -10,17 +10,13 @@ export interface CatalogEntry {
   basePrice: number;
   previousClose: number;
   volatility: number; // per-tick std-dev used by the mock feed
+  /** Elysium token symbol, e.g. wNVDAx */
+  token: string;
+  /** Hyperliquid spot market for the same xStock, used for live prices */
+  hlCoin: string;
 }
 
 export const MOCK_STOCK_CATALOG: CatalogEntry[] = [
-  { id: "stk_aapl", symbol: "AAPL", name: "Apple Inc.", sector: "Technology", basePrice: 228.4, previousClose: 226.9, volatility: 0.0012 },
-  { id: "stk_nvda", symbol: "NVDA", name: "NVIDIA Corporation", sector: "Semiconductors", basePrice: 132.1, previousClose: 129.8, volatility: 0.0022 },
-  { id: "stk_tsla", symbol: "TSLA", name: "Tesla, Inc.", sector: "Automotive", basePrice: 248.6, previousClose: 251.3, volatility: 0.0026 },
-  { id: "stk_msft", symbol: "MSFT", name: "Microsoft Corporation", sector: "Technology", basePrice: 418.2, previousClose: 416.0, volatility: 0.001 },
-  { id: "stk_amzn", symbol: "AMZN", name: "Amazon.com, Inc.", sector: "Consumer", basePrice: 186.5, previousClose: 185.2, volatility: 0.0014 },
-  { id: "stk_meta", symbol: "META", name: "Meta Platforms, Inc.", sector: "Communication", basePrice: 572.3, previousClose: 566.7, volatility: 0.0016 },
-  { id: "stk_googl", symbol: "GOOGL", name: "Alphabet Inc.", sector: "Communication", basePrice: 165.8, previousClose: 166.4, volatility: 0.0013 },
-  { id: "stk_pltr", symbol: "PLTR", name: "Palantir Technologies", sector: "Technology", basePrice: 42.5, previousClose: 41.8, volatility: 0.0028 },
-  { id: "stk_spy", symbol: "SPY", name: "SPDR S&P 500 ETF", sector: "Financials", basePrice: 575.0, previousClose: 573.5, volatility: 0.0008 },
-  { id: "stk_coin", symbol: "COIN", name: "Coinbase Global, Inc.", sector: "Financials", basePrice: 198.7, previousClose: 194.1, volatility: 0.003 },
+  { id: "stk_nvda", symbol: "NVDA", name: "NVIDIA xStock · wNVDAx", token: "wNVDAx", hlCoin: "@702", sector: "Semiconductors", basePrice: 185.0, previousClose: 183.2, volatility: 0.0022 },
+  { id: "stk_ant", symbol: "ANT", name: "Anthropic xStock · wANTx", token: "wANTx", hlCoin: "@1192", sector: "Technology", basePrice: 320.0, previousClose: 316.5, volatility: 0.003 },
 ];

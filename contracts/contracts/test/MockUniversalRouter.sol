@@ -177,3 +177,14 @@ contract MockV3Factory {
         return pools[keccak256(abi.encode(a, b, fee))];
     }
 }
+
+/// @dev TEST ONLY. Stand-in for Uniswap v4's StateView lens: every pool looks initialized and liquid.
+contract MockStateView {
+    function getSlot0(bytes32) external pure returns (uint160, int24, uint24, uint24) {
+        return (uint160(1) << 96, 0, 0, 3000);
+    }
+
+    function getLiquidity(bytes32) external pure returns (uint128) {
+        return 1e18;
+    }
+}

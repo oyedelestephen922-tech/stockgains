@@ -12,7 +12,7 @@ export const config = {
   dataMode: (requested === "supabase" && url && anon ? "supabase" : "mock") as DataMode,
   /** How often the mock market feed emits new prices (ms) */
   tickInterval: 2500,
-  /** How often real prices refresh (ms). Free Alpaca plan allows 200 calls/min. */
+  /** How often real prices refresh (ms). */
   liveRefreshInterval: 15000,
 };
 

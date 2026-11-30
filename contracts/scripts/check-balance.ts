@@ -7,7 +7,7 @@ async function main() {
   const balance = await ethers.provider.getBalance(deployer.address);
   console.log("Network:", net.name, "| Chain ID:", Number(net.chainId));
   console.log("Deployer Address:", deployer.address);
-  console.log("Balance:", ethers.formatEther(balance), "ETH");
+  console.log("Balance:", ethers.formatEther(balance), "HYPE");
 }
 
 main().catch((e) => {

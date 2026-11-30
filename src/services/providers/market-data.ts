@@ -138,12 +138,12 @@ class MockMarketDataProvider implements MarketDataProvider {
 
 // ---------------------------------------------------------------------------
 // Live provider: real prices through this app's own API routes
-// (/api/market/*), which call Alpaca server-side so keys stay secret.
+// (/api/market/*), which read Hyperliquid spot prices for the same xStocks.
 // ---------------------------------------------------------------------------
 class NotConfigured extends Error {}
 
 class LiveMarketDataProvider implements MarketDataProvider {
-  readonly name = "Alpaca (real-time IEX)";
+  readonly name = "Hyperliquid spot (xStocks)";
   readonly simulated = false;
   private catalog = new Map(MOCK_STOCK_CATALOG.map((c) => [c.symbol, c]));
   private last = new Map<string, Quote>();

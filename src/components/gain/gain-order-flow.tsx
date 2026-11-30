@@ -270,7 +270,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
                 {isVaultConfigured ? (
-                  <>Your {shares} {stock.symbol} are held by the Stock Gains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDG (your target{feeNote}), they&apos;re sold and the USDG goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
+                  <>Your {shares} {stock.symbol} are held by the ElyGains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDC (your target{feeNote}), they&apos;re sold and the USDC goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
                 ) : (
                   <>When {stock.symbol} trades at or above {formatUSD(target)}, a take-profit sell for {shares} shares is triggered. Fills can differ from the target, and the price may never reach it. The order stays active until it triggers or you cancel it. Your wallet signs to authorise it (free, no funds move).</>
                 )}
@@ -298,7 +298,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                   rel="noreferrer"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
                 >
-                  View on Robinhood Chain Explorer <ExternalLink className="h-3 w-3" />
+                  View on Elyscan <ExternalLink className="h-3 w-3" />
                 </a>
               )}
               <div className="mt-7 flex w-full flex-col gap-2 sm:flex-row">
@@ -331,7 +331,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               </Button>
             ) : (
               <Button size="lg" className="w-full" loading={submitting || vaultBusy} onClick={activate}>
-                <Check className="h-5 w-5" /> {vaultStatus ?? (submitting ? "Confirm in your wallet…" : isVaultConfigured ? "Deposit & Activate on Robinhood Chain" : "Activate gain order")}
+                <Check className="h-5 w-5" /> {vaultStatus ?? (submitting ? "Confirm in your wallet…" : isVaultConfigured ? "Deposit & Activate on Elysium" : "Activate gain order")}
               </Button>
             )
           )}

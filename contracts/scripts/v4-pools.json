@@ -1,0 +1,18 @@
+[
+  {
+    "label": "wNVDAx/USDC 0.3%",
+    "tokenA": "0x11265018bF2d5a99fb71EFaE73aD670203C1dF44",
+    "tokenB": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+    "fee": 3000,
+    "tickSpacing": 60,
+    "hooks": "0x0000000000000000000000000000000000000000"
+  },
+  {
+    "label": "wANTx/USDC 0.3%",
+    "tokenA": "0xd7d0288Cef796cCc5752B4352f80b74aD2929334",
+    "tokenB": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
+    "fee": 3000,
+    "tickSpacing": 60,
+    "hooks": "0x0000000000000000000000000000000000000000"
+  }
+]

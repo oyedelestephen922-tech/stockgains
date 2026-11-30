@@ -1,65 +1,32 @@
 {
-  "network": "Robinhood Chain",
-  "chainId": 4663,
-  "orderBook": "0xeb1Bd47dcd438F19b06FDd6c25500BA7c3F10E1F",
-  "swapRouter": "0x8876789976decbfcbbbe364623c63652db8c0904",
-  "keeper": "0xB93a60fD37ea24A12d1C14D6b08cdA588200589a",
-  "owner": "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
-  "feeRecipient": "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
+  "network": "Elysium",
+  "chainId": 99901,
+  "orderBook": "",
+  "swapRouter": "0xA13f7611115752DEB2B13813BDDE16A5073e4b45",
+  "keeper": "",
+  "owner": "",
+  "feeRecipient": "",
   "feeBps": 0,
-  "usdg": "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168",
+  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
   "tokens": {
-    "TSLA": {
-      "symbol": "TSLA",
-      "name": "Tesla",
-      "address": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
-      "decimals": 18
-    },
     "NVDA": {
-      "symbol": "NVDA",
+      "ticker": "NVDA",
+      "symbol": "wNVDAx",
       "name": "NVIDIA",
-      "address": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      "address": "0x11265018bF2d5a99fb71EFaE73aD670203C1dF44",
       "decimals": 18
     },
-    "AAPL": {
-      "symbol": "AAPL",
-      "name": "Apple",
-      "address": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
-      "decimals": 18
-    },
-    "PLTR": {
-      "symbol": "PLTR",
-      "name": "Palantir",
-      "address": "0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A",
-      "decimals": 18
-    },
-    "META": {
-      "symbol": "META",
-      "name": "Meta",
-      "address": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
-      "decimals": 18
-    },
-    "GOOGL": {
-      "symbol": "GOOGL",
-      "name": "Alphabet",
-      "address": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
-      "decimals": 18
-    },
-    "SPY": {
-      "symbol": "SPY",
-      "name": "SPDR S&P 500 ETF",
-      "address": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
+    "ANT": {
+      "ticker": "ANT",
+      "symbol": "wANTx",
+      "name": "Anthropic",
+      "address": "0xd7d0288Cef796cCc5752B4352f80b74aD2929334",
       "decimals": 18
     }
   },
-  "constructorArgs": [
-    "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
-    "0x8876789976decbfcbbbe364623c63652db8c0904",
-    "0xb93a60fd37ea24a12d1c14d6b08cda588200589a",
-    "0xCc1aA1Bc489A5cd7BD712a896F8D13645226D64c",
-    0
-  ],
-  "deployBlock": 91808911,
-  "deployTx": "0xc89c32d703fedeb2198d249f8058301cd230fbcc0c4432167ef8b70ab9e816b3",
-  "deployedAt": "2026-10-18T13:40:08.669Z"
+  "constructorArgs": [],
+  "deployBlock": null,
+  "deployTx": "",
+  "deployedAt": "",
+  "_note": "Placeholder until you run npm run deploy:orderbook on Elysium. The deploy script overwrites this file."
 }

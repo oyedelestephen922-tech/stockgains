@@ -51,7 +51,7 @@ const supabaseService: AuthService = {
       chain: "ethereum",
       // The connected wallet's EIP-1193 provider (MetaMask, Rabby, WalletConnect, ...)
       wallet: wallet as unknown as Extract<EthereumWeb3Credentials, { wallet?: unknown }>["wallet"],
-      statement: "Sign in to Stock Gains with your wallet. This is free and does not move funds.",
+      statement: "Sign in to ElyGains with your wallet. This is free and does not move funds.",
     });
     if (error || !data.user) throw new Error(error?.message ?? "Wallet sign-in failed.");
     await sb.auth.updateUser({ data: { wallet_address: address } }).catch(() => {});

@@ -38,35 +38,22 @@ const config: HardhatUserConfig = {
   },
   networks: {
     hardhat: {},
-    robinhoodTestnet: {
-      url: "https://rpc.testnet.chain.robinhood.com/rpc",
-      chainId: 46630,
-      accounts: [DEPLOYER_PRIVATE_KEY],
-    },
-    robinhoodMainnet: {
-      url: process.env.RPC_URL || process.env.ROBINHOOD_MAINNET_RPC || "https://rpc.mainnet.chain.robinhood.com",
-      chainId: 4663,
+    elysium: {
+      url: process.env.ELYSIUM_RPC_URL || "https://rpc.elysium.kinetiq.xyz",
+      chainId: 99901,
       accounts: [DEPLOYER_PRIVATE_KEY],
     },
   },
-  // Source verification on the Robinhood Chain Blockscout explorer (no API key needed).
+  // Source verification on the Elysium explorer (Etherscan-compatible API; no key needed).
   etherscan: {
-    apiKey: { robinhoodMainnet: "blockscout", robinhoodTestnet: "blockscout" },
+    apiKey: { elysium: process.env.EXPLORER_API_KEY || "elyscan" },
     customChains: [
       {
-        network: "robinhoodMainnet",
-        chainId: 4663,
+        network: "elysium",
+        chainId: 99901,
         urls: {
-          apiURL: "https://robinhoodchain.blockscout.com/api",
-          browserURL: "https://robinhoodchain.blockscout.com",
-        },
-      },
-      {
-        network: "robinhoodTestnet",
-        chainId: 46630,
-        urls: {
-          apiURL: "https://explorer.testnet.chain.robinhood.com/api",
-          browserURL: "https://explorer.testnet.chain.robinhood.com",
+          apiURL: process.env.EXPLORER_API_URL || "https://elyscan.live/api",
+          browserURL: "https://elyscan.live",
         },
       },
     ],

@@ -1,17 +1,16 @@
 {
-  "name": "stockgains-contracts",
+  "name": "elygains-contracts",
   "version": "1.0.0",
   "private": true,
-  "description": "Smart contracts for Stock Gains take-profit protocol on Robinhood Chain",
+  "description": "ElyGains take-profit order book for tokenized stocks on Elysium",
   "scripts": {
     "compile": "hardhat compile",
-    "test": "hardhat test test/StockGainsOrderBook.test.ts",
-    "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network robinhoodMainnet",
-    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network robinhoodMainnet",
-    "keeper": "hardhat run scripts/keeper-orderbook.ts --network robinhoodMainnet",
-    "balance": "hardhat run scripts/check-balance.ts --network robinhoodMainnet",
-    "pools": "hardhat run scripts/approve-pools.ts --network robinhoodMainnet",
-    "verify:blockscout": "hardhat run scripts/verify-blockscout.ts --network robinhoodMainnet"
+    "test": "hardhat test test/ElyGainsOrderBook.test.ts",
+    "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network elysium",
+    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network elysium",
+    "keeper": "hardhat run scripts/keeper-orderbook.ts --network elysium",
+    "balance": "hardhat run scripts/check-balance.ts --network elysium",
+    "pools": "hardhat run scripts/approve-pools.ts --network elysium"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

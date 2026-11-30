@@ -21,7 +21,7 @@ const poolKey = (a: string, b: string, fee: number, tickSpacing: number, hooks =
 const KEY = "tuple(address currency0,address currency1,uint24 fee,int24 tickSpacing,address hooks)";
 const encodeKey = (k: ReturnType<typeof poolKey>) => ethers.AbiCoder.defaultAbiCoder().encode([KEY], [k]);
 
-describe("StockGainsOrderBook", () => {
+describe("ElyGainsOrderBook", () => {
   async function setup(feeBps = 0) {
     const [owner, keeper, alice, bob, feeTo, thief] = await ethers.getSigners();
     const Token = await ethers.getContractFactory("MockERC20");
@@ -29,7 +29,7 @@ describe("StockGainsOrderBook", () => {
     const usdg = await Token.deploy("Global Dollar", "USDG", 6, 0);
     const weth = await Token.deploy("Wrapped Ether", "WETH", 18, 0);
     const router = await (await ethers.getContractFactory("MockUniversalRouter")).deploy();
-    const book = await (await ethers.getContractFactory("StockGainsOrderBook")).deploy(
+    const book = await (await ethers.getContractFactory("ElyGainsOrderBook")).deploy(
       owner.address, await router.getAddress(), keeper.address, feeTo.address, feeBps
     );
     await book.setToken(nvda, true);

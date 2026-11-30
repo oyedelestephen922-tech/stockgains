@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Copy, ExternalLink, LogOut, Wallet, AlertTriangle, Droplets } from "lucide-react";
 import { useAccount, useBalance, useConnect, useDisconnect, useSwitchChain, type Connector } from "wagmi";
 import { formatUnits } from "viem";
-import { activeChain, explorerAddressUrl, shortAddress, TESTNET_FAUCET } from "@/lib/chains";
+import { activeChain, explorerAddressUrl, shortAddress } from "@/lib/chains";
 import { walletConnectEnabled } from "@/lib/wagmi";
 import { walletService } from "@/services/wallet-service";
 import { useToast } from "@/store/toast-provider";
@@ -107,11 +107,9 @@ function WalletMenu({ onClose }: { onClose: () => void }) {
           <a href={explorerAddressUrl(address)} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
             <ExternalLink className="h-4 w-4" />View on explorer
           </a>
-          {activeChain.testnet && (
-            <a href={TESTNET_FAUCET} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
-              <Droplets className="h-4 w-4" />Get testnet ETH
-            </a>
-          )}
+          <a href="https://elysium.kinetiq.xyz/docs/token-bridging-on-elysium" target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
+            <Droplets className="h-4 w-4" />Bridge HYPE for gas
+          </a>
           <button className="flex w-full items-center gap-2 px-4 py-2.5 hover:bg-surface" onClick={() => { disconnect(); onClose(); toast({ title: "Wallet disconnected" }); }}>
             <LogOut className="h-4 w-4" />Disconnect
           </button>
@@ -163,7 +161,7 @@ export function ConnectWalletModal({ open, onClose }: { open: boolean; onClose: 
       <p className="mt-5 text-xs leading-relaxed text-muted">
         No wallet yet? Install <a className="font-semibold text-fg underline" href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a className="font-semibold text-fg underline" href="https://rabby.io" target="_blank" rel="noreferrer">Rabby</a>.
         {!walletConnectEnabled && " On a phone, open this site inside your wallet app's built-in browser."}
-        {" "}Stock Gains never asks for your seed phrase.
+        {" "}ElyGains never asks for your seed phrase.
       </p>
     </Dialog>
   );

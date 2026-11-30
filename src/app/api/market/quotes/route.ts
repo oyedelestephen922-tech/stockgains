@@ -1,20 +1,18 @@
-// GET /api/market/quotes?symbols=AAPL,NVDA  → live prices (server-side, keys hidden)
+// GET /api/market/quotes?symbols=NVDA,ANT  → live xStock prices (Hyperliquid spot, server-side)
 import { NextResponse } from "next/server";
-import { alpacaConfigured, getSnapshots } from "@/lib/server/alpaca";
+import { getSnapshots } from "@/lib/server/hyperliquid";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
-  if (!alpacaConfigured()) {
-    return NextResponse.json({ error: "not_configured" }, { status: 503 });
-  }
   const symbols = (new URL(req.url).searchParams.get("symbols") ?? "")
     .split(",").map((s) => s.trim().toUpperCase()).filter((s) => /^[A-Z.]{1,10}$/.test(s)).slice(0, 50);
   if (!symbols.length) return NextResponse.json({ error: "no_symbols" }, { status: 400 });
   try {
     const quotes = await getSnapshots(symbols);
+    if (!quotes.length) return NextResponse.json({ error: "no_quotes" }, { status: 502 });
     return NextResponse.json(
-      { provider: "alpaca", quotes },
+      { provider: "hyperliquid", quotes },
       // Shared CDN cache: many visitors, few upstream calls
       { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } }
     );
