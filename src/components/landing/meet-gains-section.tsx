@@ -3,6 +3,7 @@
 import { motion } from "framer-motion";
 import { Sparkles, ShieldCheck, Users, AlertTriangle } from "lucide-react";
 import { activeChain } from "@/lib/chains";
+import { BuybackStats, BUYBACK } from "./buyback-stats";
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
 const reveal = {
@@ -26,9 +27,11 @@ const POINTS = [
   {
     icon: AlertTriangle,
     title: "No promises of returns",
-    desc: "Holding $GAINS doesn't earn fees, yield or buybacks. If utility is added later, it will be live on-chain and verifiable before we describe it here.",
+    desc: BUYBACK.address
+      ? "Holding $GAINS doesn't pay you fees or yield. Protocol fees are only ever used to buy and burn $GAINS, and every burn is public on-chain."
+      : "Holding $GAINS doesn't earn fees, yield or buybacks. If utility is added later, it will be live on-chain and verifiable before we describe it here.",
   },
-] as const;
+];
 
 export function MeetGainsSection() {
   return (
@@ -68,6 +71,8 @@ export function MeetGainsSection() {
             </motion.div>
           ))}
         </div>
+
+        <BuybackStats />
 
         <motion.p {...reveal} className="mx-auto mt-10 max-w-2xl text-center text-sm text-muted">
           Only trust the $GAINS contract address posted by the official ElyGains account. Anyone else posting a

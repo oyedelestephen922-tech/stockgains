@@ -143,6 +143,61 @@ It checks every 30 seconds. For each order it simulates selling through every **
 The contract refuses any sale below the owner's target, so it only executes when the market
 really pays, and it picks the route that pays the owner most. Leave it running.
 
+## $GAINS buyback & burn
+
+A second contract, `GainsBuyback`, turns the order book's protocol fee into burned $GAINS:
+the fee (USDC) goes to it, and the keeper uses it to buy $GAINS on Uniswap and send every
+token to the burn address. USDC in the buyback can never be withdrawn, by anyone.
+
+### Deploy it (works before $GAINS is on Elysium; fees just collect until then)
+
+Add to `contracts\.env`:
+
+```
+BUYBACK_FEE_BPS=25
+BUYBACK_MAX_PER_BUY=100
+```
+
+`BUYBACK_FEE_BPS` is the fee on each executed order (25 = 0.25%, max 100 = 1%).
+`BUYBACK_MAX_PER_BUY` caps how much USDC one buy can spend.
+
+```
+npm run deploy:buyback
+```
+
+It deploys the buyback, makes the order book keeper its operator, and points the order book
+fee at it. Then push the files it saved and restart the keeper:
+
+```
+cd ..
+```
+```
+git add src/lib/contracts
+```
+```
+git commit -m "GainsBuyback deployed"
+```
+```
+git push
+```
+
+### Switch it on when $GAINS launches on Elysium
+
+Add the official $GAINS address to `contracts\.env`:
+
+```
+GAINS_ADDRESS=0x...
+```
+
+```
+npm run buyback:gains
+```
+
+This sets $GAINS (permanently) and finds its Uniswap pool. If $GAINS trades in a Uniswap v4
+pool, also add `GAINS_V4_POOL=fee,tickSpacing,hooks` (e.g. `3000,60,0x000…000`). Push the
+updated file and restart the keeper; it buys and burns every hour once at least 5 USDC
+has collected.
+
 ## Adding more stocks
 
 When a new xStock launches on Elysium:

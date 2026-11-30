@@ -18,3 +18,4 @@ contracts/typechain-types
 !contracts/.env.example
 
 contracts/standard-input.json
+contracts/standard-input-buyback.json
