@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Sparkles, ShieldCheck, Users, AlertTriangle } from "lucide-react";
 import { activeChain } from "@/lib/chains";
 import { BuybackStats, BUYBACK } from "./buyback-stats";
+import { GainsContract } from "./gains-contract";
 
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
 const reveal = {
@@ -54,6 +55,8 @@ export function MeetGainsSection() {
             The community token behind ElyGains on {activeChain.name.replace(" Testnet", "")}.
           </p>
         </div>
+
+        <GainsContract />
 
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {POINTS.map((u, i) => (
