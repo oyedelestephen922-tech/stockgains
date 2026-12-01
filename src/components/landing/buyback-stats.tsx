@@ -6,6 +6,7 @@ import { Flame } from "lucide-react";
 import Artifact from "@/lib/contracts/GainsBuyback.json";
 import deployment from "@/lib/contracts/deployed-buyback.json";
 import { activeChain, explorerAddressUrl } from "@/lib/chains";
+import { GAINS_TOKEN } from "./gains-contract";
 
 type Address = `0x${string}`;
 const isAddress = (a: unknown): a is Address => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
@@ -42,7 +43,7 @@ export function BuybackStats() {
       <p className="mt-2 text-sm text-muted">
         {BUYBACK.gains
           ? `${BUYBACK.feeBps / 100}% of every executed order goes to the buyback contract, which buys $GAINS on Uniswap and sends all of it to the burn address. Nobody can withdraw those fees.`
-          : `${BUYBACK.feeBps / 100}% of every executed order is collected in the buyback contract. Once $GAINS launches on Elysium, it will buy $GAINS on Uniswap and burn it. Nobody can withdraw those fees.`}
+          : `${BUYBACK.feeBps / 100}% of every executed order is collected in the buyback contract. ${GAINS_TOKEN ? "Buying and burning $GAINS switches on shortly." : "Once $GAINS launches on Elysium, it will buy $GAINS and burn it."} Nobody can withdraw those fees.`}
       </p>
       <div className="mt-4 grid grid-cols-3 gap-3 text-center">
         <div><p className="text-xs text-muted">$GAINS burned</p><p className="font-display text-xl font-bold tabular">{fmt(burned, 18)}</p></div>
