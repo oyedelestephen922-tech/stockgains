@@ -1,5 +1,5 @@
 // Market-data adapter. The app only talks to `MarketDataProvider`.
-// To go live, implement this interface against Polygon, Alpaca, Finnhub, etc.
+// Live prices come from Hyperliquid (see src/lib/server/hyperliquid.ts).
 // and return it from `getMarketDataProvider()`.
 import type { PricePoint, Stock } from "@/lib/types";
 import { MOCK_STOCK_CATALOG, type CatalogEntry } from "@/data/mock/stocks";

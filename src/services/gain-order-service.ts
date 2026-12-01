@@ -122,8 +122,11 @@ export const gainOrderService = {
   },
 
   /** Executes the take-profit through the execution adapter and books the result. */
-  async trigger(order: GainOrder, marketPrice: number, position: Position | null, notify: boolean) {
-    const exec = await getExecutionEngine().executeTakeProfit(order, marketPrice);
+  async trigger(order: GainOrder, marketPrice: number, position: Position | null, notify: boolean, onChainFill?: { price: number }) {
+    // On-chain orders are filled by the contract; we only record what it actually paid.
+    const exec = onChainFill
+      ? { exitPrice: onChainFill.price, executedAt: new Date().toISOString(), simulated: false }
+      : await getExecutionEngine().executeTakeProfit(order, marketPrice);
     const realized = round2((exec.exitPrice - order.entryPrice) * order.amount);
     const updated = await repos.gainOrders.update(order.id, {
       status: "triggered",

@@ -5,8 +5,8 @@ import { getMarketDataProvider } from "@/services/providers/market-data";
 import type { CollectionName, Entity, Repository } from "./types";
 
 type DB = Record<CollectionName, Entity[]>;
-// v2: sample data now follows real prices; older demo data is discarded
-const KEY = (userId: string) => `gs:db:v2:${userId}`;
+// v3: wallets no longer get sample data; older stored data (which may hold samples) is discarded
+const KEY = (userId: string) => `gs:db:v3:${userId}`;
 const memory = new Map<string, DB>();
 
 function load(userId: string): DB {
@@ -22,7 +22,11 @@ function load(userId: string): DB {
   if (!db) {
     const market = getMarketDataProvider();
     const seed = buildSeed(userId, (s) => market.priceOf(s));
-    db = { ...seed, snapshots: [] } as unknown as DB;
+    // Only the guest preview gets the sample portfolio. A connected wallet starts empty,
+    // so nobody mistakes invented positions or gains for their own.
+    db = (userId === "guest"
+      ? { ...seed, snapshots: [] }
+      : { positions: [], gainOrders: [], transactions: [], activity: [], notifications: [], settings: seed.settings, snapshots: [] }) as unknown as DB;
   }
   memory.set(userId, db);
   persist(userId);

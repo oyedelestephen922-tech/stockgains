@@ -9,9 +9,8 @@ import { useWalletStatus, ConnectWalletModal } from "@/components/wallet/connect
 import { walletService } from "@/services/wallet-service";
 import { activeChain, shortAddress, explorerTxUrl } from "@/lib/chains";
 import { useVault } from "@/hooks/use-vault";
+import { useTokenBalance } from "@/hooks/use-token-balance";
 import { ORDER_BOOK } from "@/lib/contracts/orderbook";
-
-const feeNote = ORDER_BOOK.feeBps > 0 ? `, after a ${ORDER_BOOK.feeBps / 100}% fee` : "";
 import type { AmountMode, GainOrder, Stock } from "@/lib/types";
 import { useGainStore } from "@/store/gain-store";
 import { useToast } from "@/store/toast-provider";
@@ -26,6 +25,8 @@ import { SGLogo } from "@/components/brand/sg-logo";
 import { GainSetter } from "./gain-setter";
 import { StockPicker } from "./stock-picker";
 import { DemoBadge, StatusBadge, StockAvatar } from "./bits";
+
+const feeNote = ORDER_BOOK.feeBps > 0 ? `, after a ${ORDER_BOOK.feeBps / 100}% fee` : "";
 
 const STEPS = ["Choose your stock", "Choose amount", "Set your gain", "Review gain order", "Activate gain"] as const;
 
@@ -60,9 +61,14 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
   }, [initialSymbol, stockId, stockBySymbol]);
 
   const stock: Stock | undefined = stocks.find((s) => s.id === stockId);
-  const held = stock?.position?.shares ?? 0;
-  const committed = stock ? portfolioService.committedShares(orders, stock.id) : 0;
+  const chain = useTokenBalance(stock?.symbol);
+  // With the order book live, what counts is the real token balance in the wallet on Elysium.
+  // Tokens already in open orders sit in the contract, so the wallet balance is all free.
+  const onChain = isVaultConfigured;
+  const held = onChain ? chain.shares ?? 0 : stock?.position?.shares ?? 0;
+  const committed = stock && !onChain ? portfolioService.committedShares(orders, stock.id) : 0;
   const free = Math.max(0, held - committed);
+  const tokenSymbol = chain.token?.symbol ?? stock?.symbol ?? "";
   const amount = parseFloat(amountText);
   const shares = stock ? round2(sharesFromAmount(mode, amount, stock.price, free) * 10000) / 10000 : 0;
   const entry = entryLocked ?? stock?.price ?? 0;
@@ -71,8 +77,8 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
   // When the stock changes, reset dependent inputs
   useEffect(() => {
     if (!stock) return;
-    setMode(stock.position ? "percent" : "shares");
-    setAmountText(stock.position ? "100" : "");
+    setMode(!onChain && stock.position ? "percent" : "shares");
+    setAmountText(!onChain && stock.position ? "100" : "");
     setTargetPrice(null);
     setEntryLocked(null);
     setError(null);
@@ -82,9 +88,11 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
   const amountError = useMemo(() => {
     if (!stock || !amountText) return null;
     if (!(shares > 0)) return "Enter an amount greater than zero.";
-    if (held > 0 && shares > free + 1e-9) return `You have ${round2(free)} free shares (${round2(committed)} already in gain orders).`;
+    if (onChain && chain.connected && chain.shares !== null && shares > free + 1e-9)
+      return free > 0 ? `You have ${round2(free)} ${tokenSymbol} in your wallet.` : `You don't have any ${tokenSymbol} in your wallet on ${activeChain.name}.`;
+    if (!onChain && held > 0 && shares > free + 1e-9) return `You have ${round2(free)} free shares (${round2(committed)} already in gain orders).`;
     return null;
-  }, [stock, amountText, shares, held, free, committed]);
+  }, [stock, amountText, shares, held, free, committed, onChain, chain.connected, chain.shares, tokenSymbol]);
 
   const canNext = [
     Boolean(stock),
@@ -221,9 +229,17 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                 </div>
               )}
               <p className="mt-3 text-sm text-muted">
-                {held > 0
-                  ? `You hold ${held} ${stock.symbol}; ${round2(free)} are free for a new gain order.`
-                  : `You don't hold ${stock.symbol} yet. Activating opens the position at market, then sets your gain.`}
+                {onChain
+                  ? !chain.connected
+                    ? `Connect your wallet to see how much ${tokenSymbol} you hold on ${activeChain.name}.`
+                    : chain.shares === null
+                      ? `Checking your ${tokenSymbol} balance…`
+                      : held > 0
+                        ? `You hold ${round2(held)} ${tokenSymbol} in your wallet on ${activeChain.name}.`
+                        : `You don't hold any ${tokenSymbol} on ${activeChain.name} yet. Get some first (for example on Uniswap), then set your gain. ElyGains only sells tokens you already have.`
+                  : held > 0
+                    ? `You hold ${held} ${stock.symbol}; ${round2(free)} are free for a new gain order. (Sample portfolio)`
+                    : `Sample mode: set up a practice gain order. On-chain orders need ${tokenSymbol} in your wallet.`}
               </p>
               {shares > 0 && !amountError && <p className="mt-1 text-sm font-semibold">= {shares} shares ≈ {formatUSD(shares * stock.price)}</p>}
               {amountError && <p className="mt-2 text-sm text-primary">{amountError}</p>}
