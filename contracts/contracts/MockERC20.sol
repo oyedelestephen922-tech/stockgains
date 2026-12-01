@@ -6,7 +6,7 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 
 /**
  * @title MockERC20
- * @notice Faucet-enabled ERC-20 token for tokenized stocks and stablecoins on Robinhood Chain Testnet.
+ * @notice TEST ONLY. Mintable ERC-20 used as a stand-in for stock tokens and USDC in tests.
  */
 contract MockERC20 is ERC20, Ownable {
     uint8 private immutable _customDecimals;

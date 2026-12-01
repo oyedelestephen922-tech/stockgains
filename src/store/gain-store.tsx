@@ -11,6 +11,11 @@ import {
 import type { Quote } from "@/services/providers/market-data";
 import { distanceToTarget } from "@/lib/gain-math";
 import { isMock } from "@/lib/config";
+import { createPublicClient, http } from "viem";
+import { activeChain } from "@/lib/chains";
+import { ORDER_BOOK, USDC_DECIMALS } from "@/lib/contracts/orderbook";
+
+const chainClient = createPublicClient({ chain: activeChain, transport: http() });
 import { DEFAULT_SETTINGS } from "@/services/user-service";
 import { useAuth } from "./auth-provider";
 import { useTheme } from "./theme-provider";
@@ -133,15 +138,52 @@ export function GainStoreProvider({ children }: { children: React.ReactNode }) {
 
   const stocks = useMemo(() => stockService.enrich(quotes, positions, orders), [quotes, positions, orders]);
 
-  // Gain watcher: in mock mode this runs in the browser. In production this
-  // logic belongs server-side (see supabase/functions/gain-watcher).
+  // On-chain orders follow the ElyGains contract: they show as sold or cancelled only
+  // when the contract says so, with the USDC it really paid.
+  useEffect(() => {
+    if (!user || !ready || !settings) return;
+    const book = ORDER_BOOK.address;
+    const onChainOpen = orders.filter((o) => isOpen(o) && o.onChainOrderId && o.onChainContract?.toLowerCase() === book?.toLowerCase());
+    if (!book || !onChainOpen.length) return;
+    let stopped = false;
+    const sync = async () => {
+      for (const order of onChainOpen) {
+        if (stopped || inFlight.current.has(order.id)) continue;
+        inFlight.current.add(order.id);
+        try {
+          const o = (await chainClient.readContract({
+            address: book, abi: ORDER_BOOK.abi, functionName: "getOrder", args: [BigInt(order.onChainOrderId!)],
+          })) as { status: number; amountOut: bigint };
+          if (o.status === 2) {
+            const usdc = Number(o.amountOut) / 10 ** USDC_DECIMALS;
+            const position = positions.find((p) => p.stockId === order.stockId) ?? null;
+            const { order: done } = await gainOrderService.trigger(order, usdc / order.amount, position, settings.notifyOnTrigger, { price: usdc / order.amount });
+            await loadUserData(user.id);
+            setTriggerQueue((q) => [...q, { order: done, simulated: false }]);
+          } else if (o.status === 3) {
+            await gainOrderService.cancel(order);
+            await loadUserData(user.id);
+          }
+        } catch {
+          /* network hiccup: try again next round */
+        } finally {
+          inFlight.current.delete(order.id);
+        }
+      }
+    };
+    sync();
+    const t = setInterval(sync, 30_000);
+    return () => { stopped = true; clearInterval(t); };
+  }, [orders, positions, settings, ready, user, loadUserData]);
+
+  // Gain watcher: fills practice (off-chain) orders and flags "target near" for all. On-chain fills come from the contract (above).
   useEffect(() => {
     if (!user || !ready || !settings) return;
     const open = orders.filter(isOpen);
     for (const order of open) {
       const stock = quotes.find((q) => q.id === order.stockId);
       if (!stock || inFlight.current.has(order.id)) continue;
-      if (stock.price >= order.targetPrice) {
+      if (stock.price >= order.targetPrice && !order.onChainOrderId) {
         inFlight.current.add(order.id);
         const position = positions.find((p) => p.stockId === order.stockId) ?? null;
         gainOrderService

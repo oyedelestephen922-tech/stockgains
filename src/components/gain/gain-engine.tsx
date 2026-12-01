@@ -25,7 +25,7 @@ export function GainEngine() {
   const { step } = loop;
 
   return (
-    <section className="relative mb-6 overflow-hidden rounded-3xl border border-border bg-surface" aria-label="How stock gains work">
+    <section className="relative mb-6 overflow-hidden rounded-3xl border border-border bg-surface" aria-label="How ElyGains works">
       <div className="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:radial-gradient(ellipse_at_75%_50%,black,transparent_70%)]" aria-hidden />
       <button
         onClick={() => { setHidden(true); try { localStorage.setItem(HIDE_KEY, "1"); } catch {} }}
