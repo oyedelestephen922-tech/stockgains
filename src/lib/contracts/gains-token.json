@@ -1,7 +1,7 @@
 {
   "name": "ElyGains",
   "symbol": "GAINS",
-  "address": "0x343778327ac56070501c4fa7d21d008d00f7a209",
+  "address": "",
   "decimals": 18,
   "chainId": 99901,
   "launchpad": "https://montramarkets.xyz"
