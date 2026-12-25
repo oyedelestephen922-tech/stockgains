@@ -1,5 +1,5 @@
 "use client";
-// The connected wallet's real balance of a stock token on Elysium.
+// The connected wallet's real balance of a stock token on Ink.
 import { useAccount, useReadContracts } from "wagmi";
 import { formatUnits } from "viem";
 import { ERC20_ABI, chainTokenFor } from "@/lib/contracts/orderbook";

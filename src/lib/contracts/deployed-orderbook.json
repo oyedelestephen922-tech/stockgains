@@ -1,37 +1,21 @@
 {
-  "network": "Elysium",
-  "chainId": 99901,
-  "orderBook": "0x34e062eFe665596568a0DcFE4857E43F04a143Be",
-  "swapRouter": "0xA13f7611115752DEB2B13813BDDE16A5073e4b45",
-  "keeper": "0x5d38C458E31b780655c5Bb2432D15aE0D5ca7afE",
-  "owner": "0x041D33426279655A7d5b181d530B33fa4F387C84",
-  "feeRecipient": "0xa37b46054F0A66AE8F2dd22a0e3D157a9D03290F",
-  "feeBps": 25,
-  "usdc": "0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65",
-  "tokens": {
-    "NVDA": {
-      "ticker": "NVDA",
-      "symbol": "wNVDAx",
-      "name": "NVIDIA",
-      "address": "0x11265018bF2d5a99fb71EFaE73aD670203C1dF44",
-      "decimals": 18
-    },
-    "ANT": {
-      "ticker": "ANT",
-      "symbol": "wANTx",
-      "name": "Anthropic",
-      "address": "0xd7d0288Cef796cCc5752B4352f80b74aD2929334",
-      "decimals": 18
-    }
+  "network": "Ink",
+  "chainId": 57073,
+  "orderBook": "",
+  "swapRouter": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+  "keeper": "",
+  "owner": "",
+  "feeRecipient": "",
+  "feeBps": 0,
+  "stable": {
+    "symbol": "USDG",
+    "name": "Global Dollar",
+    "address": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+    "decimals": 6
   },
-  "constructorArgs": [
-    "0x041D33426279655A7d5b181d530B33fa4F387C84",
-    "0xA13f7611115752DEB2B13813BDDE16A5073e4b45",
-    "0x5d38c458e31b780655c5bb2432d15ae0d5ca7afe",
-    "0x041D33426279655A7d5b181d530B33fa4F387C84",
-    0
-  ],
-  "deployBlock": 17160635,
-  "deployTx": "0xe33955377a3a7732fc08f55eed626127faf9a1a446b5ef3cdd15ec78e35a94f5",
-  "deployedAt": "2026-12-04T16:05:24.433Z"
+  "tokens": {},
+  "constructorArgs": [],
+  "deployBlock": null,
+  "deployTx": "",
+  "deployedAt": ""
 }

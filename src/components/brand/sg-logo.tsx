@@ -50,7 +50,7 @@ export function SGWordmark({ size = 32, animated = true }: { size?: number; anim
   return (
     <span className="inline-flex items-center gap-2.5">
       <SGLogo size={size} animated={animated} />
-      <span className="font-display text-[15px] font-semibold tracking-tight">ElyGains</span>
+      <span className="font-display text-[15px] font-semibold tracking-tight">InkGains</span>
     </span>
   );
 }

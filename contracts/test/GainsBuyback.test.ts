@@ -155,7 +155,7 @@ describe("GainsBuyback", () => {
     const [, , alice] = await ethers.getSigners();
     const keeper = c.operator;
     const nvda = await (await ethers.getContractFactory("MockERC20")).deploy("NVDA", "wNVDAx", 18, 0);
-    const book = await (await ethers.getContractFactory("ElyGainsOrderBook")).deploy(
+    const book = await (await ethers.getContractFactory("InkGainsOrderBook")).deploy(
       c.owner.address, await c.router.getAddress(), keeper.address, await c.bb.getAddress(), 100 // 1% fee to buyback
     );
     await book.setToken(nvda, true);

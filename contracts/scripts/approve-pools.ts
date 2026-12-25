@@ -12,10 +12,11 @@ async function main() {
   const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/deployed-orderbook.json"), "utf8"));
   if (!d.orderBook) throw new Error("Deploy the order book first.");
   const [owner] = await hre.ethers.getSigners();
-  const book = await hre.ethers.getContractAt("ElyGainsOrderBook", d.orderBook, owner);
+  const book = await hre.ethers.getContractAt("InkGainsOrderBook", d.orderBook, owner);
   console.log("Approving pools…");
   const stocks = Object.values(d.tokens as Record<string, { symbol: string; address: string }>);
-  await approvePools(hre.ethers, book as any, hre.ethers.provider, stocks, d.usdc);
+  const { sellable } = await approvePools(hre.ethers, book as any, hre.ethers.provider, stocks, d.stable.address);
+  for (const s of stocks) if (!sellable.has(s.address.toLowerCase())) console.warn(`  ⚠ ${s.symbol}: no usable pool yet`);
 }
 
 main().catch((e) => {

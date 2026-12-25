@@ -50,11 +50,11 @@ export interface GainOrder {
   /** Wallet that signed the order authorization */
   walletAddress?: string | null;
   authorizationSignature?: string | null;
-  /** On-chain order ID if created on Elysium */
+  /** On-chain order ID if created on Ink */
   onChainOrderId?: number | null;
   /** Contract holding the order (missing = the previous vault) */
   onChainContract?: string | null;
-  /** Transaction hash on the Elysium explorer */
+  /** Transaction hash on the Ink explorer */
   txHash?: string | null;
 }
 

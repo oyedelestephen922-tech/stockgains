@@ -1,4 +1,4 @@
-// GET /api/market/quotes?symbols=NVDA,ANT  → live xStock prices (Hyperliquid spot, server-side)
+// GET /api/market/quotes?symbols=NVDA,TSLA  → live xStock prices (Uniswap pools on Ink, server-side)
 import { NextResponse } from "next/server";
 import { getSnapshots } from "@/lib/server/hyperliquid";
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
     const quotes = await getSnapshots(symbols);
     if (!quotes.length) return NextResponse.json({ error: "no_quotes" }, { status: 502 });
     return NextResponse.json(
-      { provider: "hyperliquid", quotes },
+      { provider: "ink-uniswap", quotes },
       // Shared CDN cache: many visitors, few upstream calls
       { headers: { "Cache-Control": "public, s-maxage=10, stale-while-revalidate=30" } }
     );

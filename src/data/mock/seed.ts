@@ -33,7 +33,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
 
   const positions: Position[] = [
     { symbol: "NVDA", shares: 10, cost: round2(px("NVDA") * 0.9) },
-    { symbol: "ANT", shares: 4, cost: round2(px("ANT") * 0.93) },
+    { symbol: "TSLA", shares: 4, cost: round2(px("TSLA") * 0.93) },
   ].map((p, i) => ({
     id: `pos_seed_${i}`,
     userId,
@@ -47,7 +47,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
   // entry just under today's price; every target sits above the market
   const open: [string, number, number, number][] = [
     ["NVDA", 6, round2(px("NVDA") * 0.985), 8],
-    ["ANT", 2, round2(px("ANT") * 0.99), 10],
+    ["TSLA", 2, round2(px("TSLA") * 0.99), 10],
   ];
   const gainOrders: GainOrder[] = open.map(([symbol, shares, entry, pct], i) => {
     const created = daysAgo(4 - i, 3);
@@ -68,7 +68,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
 
   const transactions: Transaction[] = [];
   const activity: ActivityLog[] = [];
-  const symbols = ["NVDA", "ANT"];
+  const symbols = ["NVDA", "TSLA", "MSTR"];
   for (let i = 0; i < 14; i++) {
     const symbol = symbols[Math.floor(r() * symbols.length)];
     const base = px(symbol) * (0.82 + r() * 0.14);
@@ -123,11 +123,11 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
   gainOrders.push({
     id: "ord_seed_cancel",
     userId,
-    stockId: bySymbol.ANT.id,
-    symbol: "ANT",
+    stockId: bySymbol.TSLA.id,
+    symbol: "TSLA",
     amount: 2,
-    entryPrice: round2(px("ANT") * 0.95),
-    targetPrice: round2(px("ANT") * 0.95 * 1.2),
+    entryPrice: round2(px("TSLA") * 0.95),
+    targetPrice: round2(px("TSLA") * 0.95 * 1.2),
     targetPercentage: 20,
     status: "cancelled",
     createdAt: daysAgo(20),
@@ -151,7 +151,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
     {
       id: "ntf_welcome",
       userId,
-      title: "Welcome to ElyGains",
+      title: "Welcome to InkGains",
       body: "This is a sample portfolio to explore. Prices are live; nothing here is a real order. Connect a wallet to place real ones.",
       read: false,
       createdAt: daysAgo(0, 1),

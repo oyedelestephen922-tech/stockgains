@@ -1,5 +1,5 @@
 // Market-data adapter. The app only talks to `MarketDataProvider`.
-// Live prices come from Hyperliquid (see src/lib/server/hyperliquid.ts).
+// Live prices come from Uniswap on Ink, history from Hyperliquid (see src/lib/server/hyperliquid.ts).
 // and return it from `getMarketDataProvider()`.
 import type { PricePoint, Stock } from "@/lib/types";
 import { MOCK_STOCK_CATALOG, type CatalogEntry } from "@/data/mock/stocks";
@@ -138,12 +138,12 @@ class MockMarketDataProvider implements MarketDataProvider {
 
 // ---------------------------------------------------------------------------
 // Live provider: real prices through this app's own API routes
-// (/api/market/*), which read Hyperliquid spot prices for the same xStocks.
+// (/api/market/*), which read the xStocks' Uniswap pools on Ink (history: Hyperliquid).
 // ---------------------------------------------------------------------------
 class NotConfigured extends Error {}
 
 class LiveMarketDataProvider implements MarketDataProvider {
-  readonly name = "Hyperliquid spot (xStocks)";
+  readonly name = "Uniswap on Ink (xStocks)";
   readonly simulated = false;
   private catalog = new Map(MOCK_STOCK_CATALOG.map((c) => [c.symbol, c]));
   private last = new Map<string, Quote>();

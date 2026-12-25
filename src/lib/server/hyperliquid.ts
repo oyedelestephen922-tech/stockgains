@@ -1,9 +1,11 @@
-// Server-only price client for xStocks, using Hyperliquid's public info API.
-// The xStocks traded on Elysium are bridged from HyperEVM/HyperCore, where they
-// also trade as spot markets (e.g. "@702" = NVIDIA xStock). No API key needed.
+// Server-only price client for InkGains.
+// Live prices: the stock's Uniswap pool on Ink (src/lib/server/ink-prices.ts), the market
+// orders actually sell into. History and previous close: Hyperliquid's public spot markets
+// for the same xStock, where one exists (e.g. "@702" = NVIDIA xStock). No API keys needed.
 // API reference: https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint
 import "server-only";
 import { MOCK_STOCK_CATALOG } from "@/data/mock/stocks";
+import { inkPrice } from "./ink-prices";
 
 const API = process.env.HYPERLIQUID_API_URL || "https://api.hyperliquid.xyz/info";
 
@@ -29,24 +31,33 @@ async function candles(coin: string, interval: string, from: number): Promise<Ca
 export interface LiveQuote { symbol: string; price: number; previousClose: number; time: string | null }
 
 export async function getSnapshots(symbols: string[]): Promise<LiveQuote[]> {
-  const mids = await info<Record<string, string>>({ type: "allMids" });
-  const out: LiveQuote[] = [];
-  for (const symbol of symbols) {
-    const coin = coinFor(symbol);
-    if (!coin) continue;
-    const price = Number(mids[coin]);
-    if (!(price > 0)) continue;
-    // Previous close = the close of the last completed daily candle.
-    let previousClose = price;
-    try {
-      const days = await candles(coin, "1d", Date.now() - 4 * 86400000);
-      const done = days.filter((d) => d.T < Date.now());
-      if (done.length) previousClose = Number(done[done.length - 1].c);
-    } catch {
-      /* keep price as previous close */
-    }
-    out.push({ symbol, price, previousClose, time: new Date().toISOString() });
+  let mids: Record<string, string> = {};
+  try {
+    mids = await info<Record<string, string>>({ type: "allMids" });
+  } catch {
+    /* Hyperliquid unavailable: on-chain prices still work */
   }
+  const out: LiveQuote[] = [];
+  await Promise.all(
+    symbols.map(async (symbol) => {
+      const coin = coinFor(symbol);
+      const onChain = await inkPrice(symbol);
+      const price = onChain ?? (coin ? Number(mids[coin]) : NaN);
+      if (!(price > 0)) return;
+      // Previous close = the close of the last completed daily candle, where history exists.
+      let previousClose = price;
+      if (coin) {
+        try {
+          const days = await candles(coin, "1d", Date.now() - 4 * 86400000);
+          const done = days.filter((d) => d.T < Date.now());
+          if (done.length) previousClose = Number(done[done.length - 1].c);
+        } catch {
+          /* keep price as previous close */
+        }
+      }
+      out.push({ symbol, price, previousClose, time: new Date().toISOString() });
+    })
+  );
   return out;
 }
 

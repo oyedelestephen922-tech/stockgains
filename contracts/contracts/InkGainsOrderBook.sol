@@ -8,17 +8,17 @@ import {Pausable} from "@openzeppelin/contracts/utils/Pausable.sol";
 import {Ownable, Ownable2Step} from "@openzeppelin/contracts/access/Ownable2Step.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 
-/// @notice Uniswap UniversalRouter, as deployed on Elysium. Routes to v3 and v4 pools.
+/// @notice Uniswap UniversalRouter, as deployed on Ink. Routes to v3 and v4 pools.
 interface IUniversalRouter {
     function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline) external payable;
 }
 
 /**
- * @title  ElyGains: ElyGainsOrderBook
- * @notice Take-profit ("gain") orders for tokenized stocks (xStocks) on Elysium.
+ * @title  InkGains: InkGainsOrderBook
+ * @notice Take-profit ("gain") orders for tokenized stocks (xStocks) on Ink.
  *
  *  1. A user deposits stock tokens and sets the minimum they will accept for them
- *     (their gain target), e.g. 10 wNVDAx for at least 2,000 USDC.
+ *     (their gain target), e.g. 10 wNVDAx for at least 2,000 USDG.
  *  2. The keeper watches the real Uniswap price. Once the market can pay the
  *     target, it executes the order through the official Uniswap UniversalRouter
  *     (Uniswap v3 or v4 pools).
@@ -47,7 +47,7 @@ interface IUniversalRouter {
  *
  *  Not audited yet. Get a professional audit before holding significant funds.
  */
-contract ElyGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
+contract InkGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     enum Status {
@@ -60,7 +60,7 @@ contract ElyGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     struct Order {
         address owner;
         address tokenIn; // stock token being sold
-        address tokenOut; // token received (e.g. USDC)
+        address tokenOut; // token received (e.g. USDG)
         uint128 amountIn; // stock tokens held for this order
         uint128 minAmountOut; // gain target: minimum the owner must receive, after fees
         uint64 createdAt;
