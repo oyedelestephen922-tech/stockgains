@@ -13,7 +13,7 @@ import { distanceToTarget } from "@/lib/gain-math";
 import { isMock } from "@/lib/config";
 import { createPublicClient, http } from "viem";
 import { activeChain } from "@/lib/chains";
-import { ORDER_BOOK, USDC_DECIMALS } from "@/lib/contracts/orderbook";
+import { ORDER_BOOK, STABLE_DECIMALS } from "@/lib/contracts/orderbook";
 
 const chainClient = createPublicClient({ chain: activeChain, transport: http() });
 import { DEFAULT_SETTINGS } from "@/services/user-service";
@@ -138,8 +138,8 @@ export function GainStoreProvider({ children }: { children: React.ReactNode }) {
 
   const stocks = useMemo(() => stockService.enrich(quotes, positions, orders), [quotes, positions, orders]);
 
-  // On-chain orders follow the ElyGains contract: they show as sold or cancelled only
-  // when the contract says so, with the USDC it really paid.
+  // On-chain orders follow the InkGains contract: they show as sold or cancelled only
+  // when the contract says so, with the USDG it really paid.
   useEffect(() => {
     if (!user || !ready || !settings) return;
     const book = ORDER_BOOK.address;
@@ -155,7 +155,7 @@ export function GainStoreProvider({ children }: { children: React.ReactNode }) {
             address: book, abi: ORDER_BOOK.abi, functionName: "getOrder", args: [BigInt(order.onChainOrderId!)],
           })) as { status: number; amountOut: bigint };
           if (o.status === 2) {
-            const usdc = Number(o.amountOut) / 10 ** USDC_DECIMALS;
+            const usdc = Number(o.amountOut) / 10 ** STABLE_DECIMALS;
             const position = positions.find((p) => p.stockId === order.stockId) ?? null;
             const { order: done } = await gainOrderService.trigger(order, usdc / order.amount, position, settings.notifyOnTrigger, { price: usdc / order.amount });
             await loadUserData(user.id);

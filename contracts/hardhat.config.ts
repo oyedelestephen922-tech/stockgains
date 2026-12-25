@@ -38,22 +38,22 @@ const config: HardhatUserConfig = {
   },
   networks: {
     hardhat: {},
-    elysium: {
-      url: process.env.ELYSIUM_RPC_URL || "https://rpc.elysium.kinetiq.xyz",
-      chainId: 99901,
+    ink: {
+      url: process.env.INK_RPC_URL || "https://rpc-gel.inkonchain.com",
+      chainId: 57073,
       accounts: [DEPLOYER_PRIVATE_KEY],
     },
   },
-  // Source verification on the Elysium explorer (Etherscan-compatible API; no key needed).
+  // Source verification on the Ink explorer (Blockscout, Etherscan-compatible API; no key needed).
   etherscan: {
-    apiKey: { elysium: process.env.EXPLORER_API_KEY || "elyscan" },
+    apiKey: { ink: process.env.EXPLORER_API_KEY || "blockscout" },
     customChains: [
       {
-        network: "elysium",
-        chainId: 99901,
+        network: "ink",
+        chainId: 57073,
         urls: {
-          apiURL: process.env.EXPLORER_API_URL || "https://elyscan.live/api",
-          browserURL: "https://elyscan.live",
+          apiURL: process.env.EXPLORER_API_URL || "https://explorer.inkonchain.com/api",
+          browserURL: "https://explorer.inkonchain.com",
         },
       },
     ],

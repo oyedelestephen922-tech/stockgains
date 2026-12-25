@@ -1,18 +1,19 @@
 {
-  "name": "elygains-contracts",
+  "name": "inkgains-contracts",
   "version": "1.0.0",
   "private": true,
-  "description": "ElyGains take-profit order book for tokenized stocks on Elysium",
+  "description": "InkGains take-profit order book for tokenized stocks on Ink",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
-    "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network elysium",
-    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network elysium",
-    "keeper": "hardhat run scripts/keeper-orderbook.ts --network elysium",
-    "balance": "hardhat run scripts/check-balance.ts --network elysium",
-    "pools": "hardhat run scripts/approve-pools.ts --network elysium",
-    "deploy:buyback": "hardhat run scripts/deploy-buyback.ts --network elysium",
-    "buyback:gains": "hardhat run scripts/buyback-set-gains.ts --network elysium"
+    "deploy:orderbook": "hardhat run scripts/deploy-orderbook.ts --network ink",
+    "keeper": "hardhat run scripts/keeper-orderbook.ts --network ink",
+    "balance": "hardhat run scripts/check-balance.ts --network ink",
+    "pools": "hardhat run scripts/approve-pools.ts --network ink",
+    "deploy:buyback": "hardhat run scripts/deploy-buyback.ts --network ink",
+    "buyback:gains": "hardhat run scripts/buyback-set-gains.ts --network ink",
+    "verify": "hardhat run scripts/verify-orderbook.ts --network ink",
+    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network ink"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

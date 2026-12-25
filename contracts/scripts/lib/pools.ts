@@ -7,9 +7,9 @@
 import * as fs from "fs";
 import * as path from "path";
 import type { Contract, Provider } from "ethers";
-import { UNISWAP, WHYPE } from "./elysium";
+import { HUB_TOKEN, STABLE, UNISWAP } from "./ink";
 
-export const HUB = WHYPE.address;
+export const HUB = HUB_TOKEN.address;
 export const V3_FACTORY = UNISWAP.v3Factory;
 export const V3_FEES = [100, 500, 3000, 10000];
 const ZERO = "0x0000000000000000000000000000000000000000";
@@ -57,14 +57,17 @@ export async function approvePools(
   book: Contract,
   provider: Provider,
   stocks: { symbol: string; address: string }[],
-  usdc: string,
+  stable: string,
   log = console.log
 ) {
   const factory = new ethers.Contract(V3_FACTORY, ["function getPool(address,address,uint24) view returns (address)"], provider);
-  const pairs: [string, string, string][] = [["WHYPE/USDC", HUB, usdc]];
-  for (const s of stocks) pairs.push([`${s.symbol}/USDC`, s.address, usdc], [`${s.symbol}/WHYPE`, s.address, HUB]);
+  const H = HUB_TOKEN.symbol, S = STABLE.symbol;
+  const pairs: [string, string, string][] = [[`${H}/${S}`, HUB, stable]];
+  for (const s of stocks) pairs.push([`${s.symbol}/${S}`, s.address, stable], [`${s.symbol}/${H}`, s.address, HUB]);
 
   let count = 0;
+  const found = new Set<string>(); // "tokenA|tokenB" pairs with at least one approved pool
+  const pairKey = (x: string, y: string) => [x.toLowerCase(), y.toLowerCase()].sort().join("|");
   for (const [label, a, b] of pairs) {
     for (const fee of V3_FEES) {
       let pool: string = ZERO;
@@ -74,6 +77,7 @@ export async function approvePools(
         /* no v3 factory response: skip */
       }
       if (pool === ZERO) continue;
+      found.add(pairKey(a, b));
       const id = await book.v3PoolId(a, b, fee);
       if ((await book.poolUsableFrom(id)) !== 0n) continue;
       await (await book.announceV3Pool(a, b, fee)).wait();
@@ -89,6 +93,7 @@ export async function approvePools(
       log(`  ⚠ v4 ${name}: pool not found or empty on-chain, skipped`);
       continue;
     }
+    found.add(pairKey(key.currency0, key.currency1));
     const id = await book.v4PoolId(key);
     if ((await book.poolUsableFrom(id)) !== 0n) continue;
     await (await book.announceV4Pool(key)).wait();
@@ -96,5 +101,11 @@ export async function approvePools(
     count++;
   }
   if (count === 0) log("  (no new pools found)");
-  return count;
+  // A stock is sellable if it has a pool with the stablecoin, or with the hub token while the
+  // hub has a pool with the stablecoin.
+  const hubOk = found.has(pairKey(HUB, stable));
+  const sellable = stocks
+    .filter((s) => found.has(pairKey(s.address, stable)) || (hubOk && found.has(pairKey(s.address, HUB))))
+    .map((s) => s.address.toLowerCase());
+  return { count, sellable: new Set(sellable) };
 }

@@ -11,7 +11,7 @@ export const walletService = {
   buildOrderAuthorization(input: NewGainOrderInput, address: string, nonce: string) {
     const pct = percentFromTarget(input.entryPrice, input.targetPrice);
     return [
-      "ElyGains: authorise gain order",
+      "InkGains: authorise gain order",
       "",
       `Wallet: ${address}`,
       `Network: ${activeChain.name} (${activeChain.id})`,

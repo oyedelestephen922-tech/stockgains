@@ -12,14 +12,15 @@ interface IUniversalRouterB {
 }
 
 /**
- * @title  ElyGains: GainsBuyback
- * @notice Turns ElyGains protocol fees into burned $GAINS.
+ * @title  InkGains: GainsBuyback
+ * @notice Turns InkGains protocol fees into burned $GAINS.
  *
- *  The order book sends its fee (USDC) here. The operator (ElyGains keeper) uses that USDC to buy
+ *  The order book sends its fee (a stablecoin: USDG on Ink) here. In this contract that fee
+ *  token is called `usdc`. The operator (InkGains keeper) uses it to buy
  *  $GAINS on Uniswap and every $GAINS bought is sent to the dead address in the same transaction.
  *
  *  Guarantees, enforced in code:
- *   - USDC here can only leave through a buy. There is no withdraw of USDC, by anyone.
+ *   - The fee stablecoin here can only leave through a buy. There is no withdraw of it, by anyone.
  *   - Every $GAINS this contract receives is burned in the same transaction.
  *   - $GAINS is set once and can never be changed.
  *   - Buys use one Uniswap route set by the owner. Once a route exists, a new one only takes

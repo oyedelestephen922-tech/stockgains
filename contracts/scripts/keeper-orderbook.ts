@@ -1,15 +1,15 @@
 /**
- * ElyGains keeper: executes gain orders once the market can pay their target.
+ * InkGains keeper: executes gain orders once the market can pay their target.
  *
  *   npm run keeper
  *
  * Run this on the keeper's own machine. Reads from contracts/.env:
  *   KEEPER_PRIVATE_KEY  the keeper wallet (the address you deployed with as KEEPER_ADDRESS)
- *   ELYSIUM_RPC_URL     optional, defaults to the public Elysium RPC
+ *   INK_RPC_URL         optional, defaults to the public Ink RPC
  *   KEEPER_INTERVAL     optional seconds between scans, default 30
  *
  * How it decides: for every active order it simulates executeOrder on each route through
- * pools APPROVED on the order book (v3 direct, v3 via WHYPE, approved v4 pools). The contract itself refuses
+ * pools APPROVED on the order book (v3 direct, v3 via WETH, approved v4 pools). The contract itself refuses
  * to sell below the owner's target, so a simulation only succeeds when the market really
  * pays the target. The route that pays the owner most is sent.
  */
@@ -17,6 +17,7 @@ import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
 import { HUB, V3_FEES } from "./lib/pools";
+import { HUB_TOKEN, INK } from "./lib/ink";
 
 const { ethers } = hre;
 
@@ -39,7 +40,11 @@ async function main() {
   const wallet = new ethers.Wallet(key.startsWith("0x") ? key : `0x${key}`, ethers.provider);
 
   const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/deployed-orderbook.json"), "utf8"));
-  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/ElyGainsOrderBook.json"), "utf8"));
+  const { chainId } = await ethers.provider.getNetwork();
+  if (Number(chainId) !== INK.chainId) throw new Error(`Connected to chain ${chainId}, expected Ink (${INK.chainId}).`);
+  if (!d.orderBook || d.chainId !== INK.chainId) throw new Error("No InkGains order book deployed on Ink yet (npm run deploy:orderbook).");
+  const stable = d.stable as { symbol: string; decimals: number };
+  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/InkGainsOrderBook.json"), "utf8"));
   const book = new ethers.Contract(d.orderBook, abi, wallet);
 
   const onChainKeeper: string = await book.keeper();
@@ -70,7 +75,7 @@ async function main() {
       if (await v3Ok(tokenIn, HUB, f1))
         for (const f2 of V3_FEES)
           if (await v3Ok(HUB, tokenOut, f2))
-            out.push({ kind: 0, data: v3Path([tokenIn, f1, HUB, f2, tokenOut]), label: `v3 ${f1} via WHYPE ${f2}` });
+            out.push({ kind: 0, data: v3Path([tokenIn, f1, HUB, f2, tokenOut]), label: `v3 ${f1} via ${HUB_TOKEN.symbol} ${f2}` });
     const keys = await book.v4Pools();
     for (const k of keys) {
       const key = { currency0: k.currency0, currency1: k.currency1, fee: k.fee, tickSpacing: k.tickSpacing, hooks: k.hooks };
@@ -124,12 +129,12 @@ async function main() {
 
   // ---------------------------------------------------------------- $GAINS buyback & burn
   // If the buyback is deployed and this wallet is its operator, spend collected fees on $GAINS
-  // every BUYBACK_INTERVAL minutes (default 60) once at least BUYBACK_MIN_USDC (default 5) is there.
+  // every BUYBACK_INTERVAL minutes (default 60) once at least BUYBACK_MIN (default 5, in USDG) is there.
   const bbFile = path.resolve(__dirname, "../../src/lib/contracts/deployed-buyback.json");
   let buyback: any = null;
   if (fs.existsSync(bbFile)) {
     const bb = JSON.parse(fs.readFileSync(bbFile, "utf8"));
-    if (bb.address) {
+    if (bb.address && bb.chainId === INK.chainId) {
       const art = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/GainsBuyback.json"), "utf8"));
       const c = new ethers.Contract(bb.address, art.abi, wallet);
       if (((await c.operator()) as string).toLowerCase() === wallet.address.toLowerCase()) buyback = c;
@@ -137,7 +142,7 @@ async function main() {
     }
   }
   const bbEvery = Math.max(5, Number(process.env.BUYBACK_INTERVAL || 60)) * 60_000;
-  const bbMin = ethers.parseUnits(String(process.env.BUYBACK_MIN_USDC || "5"), 6);
+  const bbMin = ethers.parseUnits(String(process.env.BUYBACK_MIN || process.env.BUYBACK_MIN_USDC || "5"), stable.decimals);
   const bbSlippageBps = BigInt(Math.min(500, Math.max(10, Number(process.env.BUYBACK_SLIPPAGE_BPS || 100))));
   let lastBuyback = 0;
 
@@ -152,7 +157,7 @@ async function main() {
     const quote: bigint = await buyback.buyAndBurn.staticCall(amount, 1n);
     const minOut = (quote * (10_000n - bbSlippageBps)) / 10_000n;
     if (minOut === 0n) return;
-    log(`buyback: spending ${ethers.formatUnits(amount, 6)} USDC on $GAINS (expect ~${ethers.formatUnits(quote, 18)})…`);
+    log(`buyback: spending ${ethers.formatUnits(amount, stable.decimals)} ${stable.symbol} on $GAINS (expect ~${ethers.formatUnits(quote, 18)})…`);
     const tx = await buyback.buyAndBurn(amount, minOut);
     const rc = await tx.wait();
     log(`buyback: burned in ${rc?.hash}`);

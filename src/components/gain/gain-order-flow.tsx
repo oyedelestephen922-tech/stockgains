@@ -62,7 +62,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
 
   const stock: Stock | undefined = stocks.find((s) => s.id === stockId);
   const chain = useTokenBalance(stock?.symbol);
-  // With the order book live, what counts is the real token balance in the wallet on Elysium.
+  // With the order book live, what counts is the real token balance in the wallet on Ink.
   // Tokens already in open orders sit in the contract, so the wallet balance is all free.
   const onChain = isVaultConfigured;
   const held = onChain ? chain.shares ?? 0 : stock?.position?.shares ?? 0;
@@ -236,7 +236,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                       ? `Checking your ${tokenSymbol} balance…`
                       : held > 0
                         ? `You hold ${round2(held)} ${tokenSymbol} in your wallet on ${activeChain.name}.`
-                        : `You don't hold any ${tokenSymbol} on ${activeChain.name} yet. Get some first (for example on Uniswap), then set your gain. ElyGains only sells tokens you already have.`
+                        : `You don't hold any ${tokenSymbol} on ${activeChain.name} yet. Get some first (for example on Uniswap), then set your gain. InkGains only sells tokens you already have.`
                   : held > 0
                     ? `You hold ${held} ${stock.symbol}; ${round2(free)} are free for a new gain order. (Sample portfolio)`
                     : `Sample mode: set up a practice gain order. On-chain orders need ${tokenSymbol} in your wallet.`}
@@ -286,7 +286,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
                 {isVaultConfigured ? (
-                  <>Your {shares} {stock.symbol} are held by the ElyGains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDC (your target{feeNote}), they&apos;re sold and the USDC goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
+                  <>Your {shares} {stock.symbol} are held by the InkGains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDG (your target{feeNote}), they&apos;re sold and the USDG goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
                 ) : (
                   <>When {stock.symbol} trades at or above {formatUSD(target)}, a take-profit sell for {shares} shares is triggered. Fills can differ from the target, and the price may never reach it. The order stays active until it triggers or you cancel it. Your wallet signs to authorise it (free, no funds move).</>
                 )}
@@ -314,7 +314,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                   rel="noreferrer"
                   className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/5 px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary/10 transition-colors"
                 >
-                  View on Elyscan <ExternalLink className="h-3 w-3" />
+                  View on Ink Explorer <ExternalLink className="h-3 w-3" />
                 </a>
               )}
               <div className="mt-7 flex w-full flex-col gap-2 sm:flex-row">
@@ -347,7 +347,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               </Button>
             ) : (
               <Button size="lg" className="w-full" loading={submitting || vaultBusy} onClick={activate}>
-                <Check className="h-5 w-5" /> {vaultStatus ?? (submitting ? "Confirm in your wallet…" : isVaultConfigured ? "Deposit & Activate on Elysium" : "Activate gain order")}
+                <Check className="h-5 w-5" /> {vaultStatus ?? (submitting ? "Confirm in your wallet…" : isVaultConfigured ? "Deposit & Activate on Ink" : "Activate gain order")}
               </Button>
             )
           )}

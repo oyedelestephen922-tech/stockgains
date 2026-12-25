@@ -17,9 +17,9 @@ import { activeChain } from "@/lib/chains";
 type Address = `0x${string}`;
 
 /**
- * Talks to the ElyGains order book on Elysium.
+ * Talks to the InkGains order book on Ink.
  * Your stock tokens are held by the contract until the market pays your target
- * (then you receive USDC) or you cancel (then they come straight back).
+ * (then you receive USDG) or you cancel (then they come straight back).
  */
 export function useVault() {
   const { address } = useAccount();
@@ -64,18 +64,18 @@ export function useVault() {
   const ensureBalance = useCallback(
     async (token: ChainToken, owner: Address, amount: bigint) => {
       const bal = (await readContract(config, { address: token.address, abi: ERC20_ABI, functionName: "balanceOf", args: [owner] })) as bigint;
-      if (bal < amount) throw new Error(`Your wallet doesn't hold enough ${token.symbol} on Elysium for this order.`);
+      if (bal < amount) throw new Error(`Your wallet doesn't hold enough ${token.symbol} on Ink for this order.`);
     },
     [config]
   );
 
-  /** Places a gain order: sell `shares` only if you receive at least shares × target in USDC. */
+  /** Places a gain order: sell `shares` only if you receive at least shares × target in USDG. */
   const createOrderOnChain = useCallback(
     async (params: { symbol: string; shares: number; targetPriceUSD: number }) => {
       if (!address) throw new Error("Connect your wallet first.");
       if (!book) throw new Error("The order book isn't deployed yet.");
       const token = chainTokenFor(params.symbol);
-      if (!token) throw new Error(`${params.symbol} isn't available as a stock token on Elysium yet.`);
+      if (!token) throw new Error(`${params.symbol} isn't available as a stock token on Ink yet.`);
 
       setBusy(true);
       try {
@@ -93,9 +93,9 @@ export function useVault() {
           address: book,
           abi: ORDER_BOOK.abi,
           functionName: "createOrder",
-          args: [token.address, ORDER_BOOK.usdc, amountIn, minAmountOut, 0n],
+          args: [token.address, ORDER_BOOK.stable.address, amountIn, minAmountOut, 0n],
         });
-        setStatusMessage("Waiting for Elysium to confirm…");
+        setStatusMessage("Waiting for Ink to confirm…");
         const receipt = await waitForTransactionReceipt(config, { hash });
         if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
 
@@ -127,7 +127,7 @@ export function useVault() {
       if (!address) throw new Error("Connect your wallet first.");
       if (!book) throw new Error("The order book isn't deployed yet.");
       const token = chainTokenFor(params.symbol);
-      if (!token) throw new Error(`${params.symbol} isn't available on Elysium.`);
+      if (!token) throw new Error(`${params.symbol} isn't available on Ink.`);
 
       setBusy(true);
       try {
@@ -151,7 +151,7 @@ export function useVault() {
           functionName: "updateOrder",
           args: [BigInt(params.onChainOrderId), amountIn, minAmountOut],
         });
-        setStatusMessage("Waiting for Elysium to confirm…");
+        setStatusMessage("Waiting for Ink to confirm…");
         const receipt = await waitForTransactionReceipt(config, { hash });
         if (receipt.status !== "success") throw new Error("The transaction failed on-chain.");
         return { txHash: hash };
@@ -169,7 +169,7 @@ export function useVault() {
       if (!address) throw new Error("Connect your wallet first.");
       if (!book) throw new Error("The order book isn't deployed yet.");
       if (contract && contract.toLowerCase() !== book.toLowerCase())
-        throw new Error("This order was placed on an older contract that isn't on Elysium.");
+        throw new Error("This order was placed on an older contract that isn't on Ink.");
 
       setBusy(true);
       setStatusMessage("Confirm the cancellation in your wallet…");

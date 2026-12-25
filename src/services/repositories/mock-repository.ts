@@ -6,7 +6,7 @@ import type { CollectionName, Entity, Repository } from "./types";
 
 type DB = Record<CollectionName, Entity[]>;
 // v3: wallets no longer get sample data; older stored data (which may hold samples) is discarded
-const KEY = (userId: string) => `gs:db:v3:${userId}`;
+const KEY = (userId: string) => `gs:db:v4:${userId}`;
 const memory = new Map<string, DB>();
 
 function load(userId: string): DB {

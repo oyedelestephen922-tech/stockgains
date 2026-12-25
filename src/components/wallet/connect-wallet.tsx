@@ -107,8 +107,8 @@ function WalletMenu({ onClose }: { onClose: () => void }) {
           <a href={explorerAddressUrl(address)} target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
             <ExternalLink className="h-4 w-4" />View on explorer
           </a>
-          <a href="https://elysium.kinetiq.xyz/docs/token-bridging-on-elysium" target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
-            <Droplets className="h-4 w-4" />Bridge HYPE for gas
+          <a href="https://support.kraken.com/articles/bridge-coins-on-ink" target="_blank" rel="noreferrer" className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface">
+            <Droplets className="h-4 w-4" />Bridge ETH to Ink for gas
           </a>
           <button className="flex w-full items-center gap-2 px-4 py-2.5 hover:bg-surface" onClick={() => { disconnect(); onClose(); toast({ title: "Wallet disconnected" }); }}>
             <LogOut className="h-4 w-4" />Disconnect
@@ -161,7 +161,7 @@ export function ConnectWalletModal({ open, onClose }: { open: boolean; onClose: 
       <p className="mt-5 text-xs leading-relaxed text-muted">
         No wallet yet? Install <a className="font-semibold text-fg underline" href="https://metamask.io/download/" target="_blank" rel="noreferrer">MetaMask</a> or <a className="font-semibold text-fg underline" href="https://rabby.io" target="_blank" rel="noreferrer">Rabby</a>.
         {!walletConnectEnabled && " On a phone, open this site inside your wallet app's built-in browser."}
-        {" "}ElyGains never asks for your seed phrase.
+        {" "}InkGains never asks for your seed phrase.
       </p>
     </Dialog>
   );

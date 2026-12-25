@@ -1,16 +1,15 @@
-# Deploying the ElyGains order book on Elysium
+# Deploying InkGains on Ink
 
 You deploy with **your own wallets**. Private keys only ever live in `contracts\.env` on your
 computer. That file is git-ignored. Never paste a key in chat, on GitHub, or in Vercel.
 
-You need:
-- **Deployer wallet**: has a little **HYPE on Elysium** for gas. Becomes the contract owner.
-- **Keeper wallet**: a separate wallet that executes orders. Also needs a little HYPE on Elysium.
+You need two **new** wallets:
+- **Deployer wallet**: becomes the contract owner. Needs a little **ETH on Ink** for gas.
+- **Keeper wallet**: executes orders and buybacks. Also needs a little ETH on Ink.
   For the deploy you only need its **address**.
 
-Your Robinhood Chain wallets work on Elysium too (same addresses, same keys). They just need HYPE
-on Elysium. To get HYPE there, bridge it from HyperEVM:
-https://elysium.kinetiq.xyz/docs/token-bridging-on-elysium
+To get ETH on Ink, bridge it from Ethereum or another L2 (for example with the official
+bridge linked from inkonchain.com, or Relay).
 
 Type only the lines inside the grey boxes, one at a time, pressing Enter after each.
 
@@ -42,15 +41,12 @@ npm test
 
 All tests should pass.
 
-## 3. Fill in your .env
+## 3. Fill in your .env with the NEW wallets
 
-If you already have a `contracts\.env` from Robinhood Chain, keep it. The deployer key and
-keeper address can stay the same. Just delete any line starting with `RPC_URL=`.
-
-Otherwise:
+Start from a clean file (this replaces your old Elysium settings):
 
 ```
-copy .env.example .env
+copy /Y .env.example .env
 ```
 ```
 notepad .env
@@ -59,12 +55,12 @@ notepad .env
 Set:
 
 ```
-DEPLOYER_PRIVATE_KEY=your deployer private key
-KEEPER_ADDRESS=0x...your keeper wallet ADDRESS
-FEE_BPS=0
+DEPLOYER_PRIVATE_KEY=your NEW deployer private key
+KEEPER_ADDRESS=0x...your NEW keeper wallet ADDRESS
+KEEPER_PRIVATE_KEY=your NEW keeper private key
 ```
 
-`FEE_BPS` is the protocol fee in basis points: `0` = no fee, `25` = 0.25%, max `100` (1%).
+Leave `FEE_BPS=0`, `BUYBACK_FEE_BPS=25` and `GAINS_ADDRESS=` (empty) as they are. Save and close.
 
 Check the deployer is set up:
 
@@ -72,46 +68,50 @@ Check the deployer is set up:
 npm run balance
 ```
 
-It should show **Chain ID: 99901** and a HYPE balance above 0.
+It should show **Chain ID: 57073** and an ETH balance above 0.
 
-## 4. Deploy
+## 4. Deploy the order book
 
 ```
 npm run deploy:orderbook
 ```
 
 The script:
-1. Refuses to run without your key, on the wrong chain, or with no HYPE for gas.
-2. Checks USDC, wNVDAx and wANTx on-chain (address, symbol, decimals).
-3. Deploys `ElyGainsOrderBook` with the Uniswap UniversalRouter fixed forever.
-4. Checks the Uniswap v4 stock pools in `scripts\v4-pools.json` exist and have liquidity, then
-   approves them (plus any Uniswap v3 pools it finds for the stocks).
-5. Allow-lists USDC, wNVDAx and wANTx.
-6. Saves `src\lib\contracts\deployed-orderbook.json` for the website.
-7. Tries to verify the source on the explorer automatically.
+1. Refuses to run without your key, on the wrong chain, or with no ETH for gas.
+2. Checks USDG and the stock tokens on-chain (address, symbol, decimals). A stock that doesn't
+   check out is skipped, never guessed.
+3. Deploys `InkGainsOrderBook` with the Uniswap UniversalRouter fixed forever.
+4. Finds the Uniswap v3 pools for each stock (with USDG, or via WETH) and approves them.
+5. Allow-lists the tokens and saves `src\lib\contracts\deployed-orderbook.json` for the website.
+6. Verifies the source on the Ink explorer.
 
-### Verify by hand (if step 7 didn't work)
+## 5. Deploy the $GAINS buyback
 
-The deploy also saves `contracts\standard-input.json`. On the explorer
-(https://elyscan.live), open your contract's page, choose **Verify & Publish** and use:
-- Method: **Solidity (Standard JSON input)**
-- Compiler: **v0.8.20+commit.a1b79de6**
-- Contract name: **ElyGainsOrderBook**
-- License: **MIT**
-- File: `contracts\standard-input.json`
+```
+npm run deploy:buyback
+```
 
-## 5. Put it live on the website
+It deploys `GainsBuyback`, makes the keeper its operator, and sets the order book fee
+(0.25%, from `BUYBACK_FEE_BPS`) to go to it. Fees collect there until $GAINS is set.
 
-From the project folder (one level up from `contracts`):
+## 6. Verify (if step 4 or 5 said verification didn't work)
+
+```
+npm run verify
+```
+
+Both contracts then show their code on https://explorer.inkonchain.com.
+
+## 7. Put it live on the website
 
 ```
 cd ..
 ```
 ```
-git add src/lib/contracts/deployed-orderbook.json
+git add src/lib/contracts
 ```
 ```
-git commit -m "ElyGains order book deployed"
+git commit -m "InkGains contracts deployed on Ink"
 ```
 ```
 git push
@@ -119,15 +119,9 @@ git push
 
 Vercel rebuilds automatically.
 
-## 6. Start the keeper
+## 8. Start the keeper
 
-On the machine that runs the keeper, put this in `contracts\.env`:
-
-```
-KEEPER_PRIVATE_KEY=your keeper private key
-```
-
-Then, in a new Command Prompt window:
+In a new Command Prompt window:
 
 ```
 cd contracts
@@ -143,47 +137,9 @@ It checks every 30 seconds. For each order it simulates selling through every **
 The contract refuses any sale below the owner's target, so it only executes when the market
 really pays, and it picks the route that pays the owner most. Leave it running.
 
-## $GAINS buyback & burn
+## Switch on $GAINS burns (only once $GAINS is live on Ink)
 
-A second contract, `GainsBuyback`, turns the order book's protocol fee into burned $GAINS:
-the fee (USDC) goes to it, and the keeper uses it to buy $GAINS on Uniswap and send every
-token to the burn address. USDC in the buyback can never be withdrawn, by anyone.
-
-### Deploy it (works before $GAINS is on Elysium; fees just collect until then)
-
-Add to `contracts\.env`:
-
-```
-BUYBACK_FEE_BPS=25
-BUYBACK_MAX_PER_BUY=100
-```
-
-`BUYBACK_FEE_BPS` is the fee on each executed order (25 = 0.25%, max 100 = 1%).
-`BUYBACK_MAX_PER_BUY` caps how much USDC one buy can spend.
-
-```
-npm run deploy:buyback
-```
-
-It deploys the buyback, makes the order book keeper its operator, and points the order book
-fee at it. Then push the files it saved and restart the keeper:
-
-```
-cd ..
-```
-```
-git add src/lib/contracts
-```
-```
-git commit -m "GainsBuyback deployed"
-```
-```
-git push
-```
-
-### Switch it on when $GAINS launches on Elysium
-
-Add the official $GAINS address to `contracts\.env`:
+Put the official $GAINS address in `contracts\.env`:
 
 ```
 GAINS_ADDRESS=0x...
@@ -193,16 +149,21 @@ GAINS_ADDRESS=0x...
 npm run buyback:gains
 ```
 
-This sets $GAINS (permanently) and finds its Uniswap pool. If $GAINS trades in a Uniswap v4
-pool, also add `GAINS_V4_POOL=fee,tickSpacing,hooks` (e.g. `3000,60,0x000…000`). Push the
-updated file and restart the keeper; it buys and burns every hour once at least 5 USDC
-has collected.
+This sets $GAINS **permanently** and finds its Uniswap pool. If $GAINS trades in a Uniswap v4
+pool, also add `GAINS_V4_POOL=fee,tickSpacing,hooks`. Push the updated file and restart the
+keeper; it buys and burns every hour once at least 5 USDG has collected.
+
+## Orders pay out in USDG
+
+On Ink, the tokenized-stock liquidity (the Ink Foundation's Uniswap pools) is quoted in
+**USDG** (Global Dollar, issued by Paxos), so InkGains orders sell into USDG. USDG is a regular
+1:1 US-dollar stablecoin and can be swapped to USDC on Ink.
 
 ## Adding more stocks
 
-When a new xStock launches on Elysium:
-1. Add it to `STOCKS` in `scripts\lib\elysium.ts` and to `src\data\mock\stocks.ts`.
-2. Add its Uniswap v4 pool to `scripts\v4-pools.json`.
+When a new wrapped xStock has a Uniswap pool on Ink:
+1. Add it to `STOCKS` in `scripts\lib\ink.ts` and to `src\data\mock\stocks.ts`.
+2. If its pool is Uniswap v4, add it to `scripts\v4-pools.json`.
 3. From the owner wallet call `setToken(tokenAddress, true)` on the explorer, then run `npm run pools`.
 
 ## Uniswap pools
@@ -211,8 +172,7 @@ Orders can only be sold through pools the order book has approved. This stops an
 keeper key from routing orders through a pool they built to skim users' gains.
 
 - Pools approved during the deploy work straight away.
-- Pools added later only work **24 hours** after you add them (anyone can see the announcement
-  on-chain and cancel their orders if they don't trust it).
+- Pools added later only work **24 hours** after you add them.
 
 To stop using a pool immediately, call `disablePool(poolId)` from the owner wallet.
 
@@ -226,8 +186,8 @@ Cancelling always works, even when paused.
 ## What users should know
 
 - Like any limit order, an order is guaranteed **at least** its target, not the best price.
-- The xStock issuer can pause its own tokens. While a token is paused, no contract can move it,
-  so cancelling waits until it's unpaused.
+- xStocks are issued by Backed, which can pause its own tokens. While a token is paused, no
+  contract can move it, so cancelling waits until it's unpaused.
 
 ## Not audited
 

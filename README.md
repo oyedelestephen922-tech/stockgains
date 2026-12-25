@@ -1,6 +1,6 @@
-# ElyGains
+# InkGains
 
-**Take-profit orders for tokenized stocks on Elysium.** Pick an xStock you hold (like wNVDAx), set your target price, and ElyGains sells it through Uniswap the moment the market pays your price, sending USDC straight to your wallet.
+**Take-profit orders for tokenized stocks on Ink.** Pick a wrapped xStock you hold (like wNVDAx), set your target price, and InkGains sells it through Uniswap the moment the market pays your price, sending USDG (Paxos's Global Dollar) straight to your wallet.
 
 Built with Next.js 14, React, TypeScript, Tailwind CSS, Framer Motion, Recharts, wagmi/viem and Supabase. Contracts in `contracts/` (Hardhat).
 
@@ -54,25 +54,25 @@ For local development, copy `.env.example` to `.env.local` and fill in the same 
 
 ---
 
-## Live prices (Hyperliquid, no key needed)
+## Live prices (no keys needed)
 
-The xStocks on Elysium also trade as spot markets on Hyperliquid (NVIDIA xStock is `@702`, Anthropic xStock is `@1192`). The app's server routes (`/api/market/quotes`, `/api/market/bars`) read those public prices, so there are no API keys to set up. If Hyperliquid can't be reached, the app falls back to a clearly labelled simulated feed.
+Live prices are read straight from each stock's Uniswap pool on Ink, the market orders actually sell into (`src/lib/server/ink-prices.ts`). Price history comes from Hyperliquid's public spot markets where the same xStock trades there (NVIDIA xStock is `@702`). The server routes `/api/market/quotes` and `/api/market/bars` do this, so there are no API keys to set up. If prices can't be reached, the app falls back to a clearly labelled simulated feed.
 
-To add a stock, add it to `src/data/mock/stocks.ts` (with its Hyperliquid spot coin) and to `contracts/scripts/lib/elysium.ts`.
+To add a stock, add it to `src/data/mock/stocks.ts` and to `contracts/scripts/lib/ink.ts`.
 
-## Wallet connection (Elysium)
+## Wallet connection (Ink)
 
 The **Connect wallet** button works with any browser wallet: MetaMask, Rabby, Coinbase Wallet, Brave and others are detected automatically.
 
 | Setting | Value |
 |---|---|
-| Network | Elysium, chain ID 99901, gas paid in HYPE |
-| `NEXT_PUBLIC_ELYSIUM_RPC_URL` | Optional. Defaults to `https://rpc.elysium.kinetiq.xyz` |
+| Network | Ink, chain ID 57073, gas paid in ETH |
+| `NEXT_PUBLIC_INK_RPC_URL` | Optional. Defaults to `https://rpc-gel.inkonchain.com` |
 | `NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID` | Optional. Lets phone wallets connect by QR code. Free ID at https://cloud.reown.com |
 
-If your wallet doesn't know Elysium yet, pressing **Switch to Elysium** asks it to add it. Users need a little HYPE on Elysium for gas: https://elysium.kinetiq.xyz/docs/token-bridging-on-elysium
+If your wallet doesn't know Ink yet, pressing **Switch to Ink** asks it to add it. Users need a little ETH on Ink for gas: https://support.kraken.com/articles/bridge-coins-on-ink
 
-**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`), "Set gain" places a real order: your xStock tokens are held by the `ElyGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDC. The keeper (`npm run keeper` in `contracts`) executes them. Until it's deployed, orders are signed and watched in the app only.
+**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`), "Set gain" places a real order: your xStock tokens are held by the `InkGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDG. The keeper (`npm run keeper` in `contracts`) executes them. Until it's deployed, orders are signed and watched in the app only.
 
 ## How the code is organised
 
@@ -87,7 +87,7 @@ src/
     layout/            App shell (sidebar, top bar, mobile nav), theme toggle
     ui/                Buttons, cards, inputs, dialogs (shadcn/ui conventions)
   lib/
-    chains.ts          Elysium network definition
+    chains.ts          Ink network definition
     wagmi.ts           Wallet connection config
     types.ts           Data models: Stock, GainOrder, Position, ...
     gain-math.ts       Target / gain / distance calculations

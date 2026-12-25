@@ -1,10 +1,10 @@
 /**
- * Deploy the ElyGains order book to Elysium with YOUR wallets.
+ * Deploy the InkGains order book to Ink with YOUR wallets.
  *
  *   npm run deploy:orderbook
  *
  * Reads from contracts/.env (never commit that file):
- *   DEPLOYER_PRIVATE_KEY  funded deployer wallet (pays gas in HYPE, becomes the owner)
+ *   DEPLOYER_PRIVATE_KEY  funded deployer wallet (pays gas in ETH on Ink, becomes the owner)
  *   KEEPER_ADDRESS        keeper wallet ADDRESS only (its key stays on the keeper machine)
  *   FEE_RECIPIENT         optional, defaults to the deployer
  *   FEE_BPS               optional protocol fee in basis points, 0-100 (max 1%), default 0
@@ -15,7 +15,7 @@ import hre from "hardhat";
 import * as fs from "fs";
 import * as path from "path";
 import { approvePools } from "./lib/pools";
-import { ELYSIUM, STOCKS, UNISWAP, USDC } from "./lib/elysium";
+import { INK, STABLE, STOCKS, UNISWAP } from "./lib/ink";
 
 const { ethers } = hre;
 
@@ -38,8 +38,8 @@ async function main() {
   if (!key || /^(0x)?0*1$/.test(key)) fail("DEPLOYER_PRIVATE_KEY is missing from contracts/.env.");
 
   const { chainId } = await ethers.provider.getNetwork();
-  if (Number(chainId) !== ELYSIUM.chainId)
-    fail(`Connected to chain ${chainId}, expected Elysium (${ELYSIUM.chainId}). Use: npm run deploy:orderbook`);
+  if (Number(chainId) !== INK.chainId)
+    fail(`Connected to chain ${chainId}, expected Ink (${INK.chainId}). Use: npm run deploy:orderbook`);
 
   const [deployer] = await ethers.getSigners();
   const keeper = (process.env.KEEPER_ADDRESS || "").trim();
@@ -52,54 +52,73 @@ async function main() {
   if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > 100) fail("FEE_BPS must be a whole number from 0 to 100.");
 
   const balance = await ethers.provider.getBalance(deployer.address);
-  console.log("\nElyGains order book deploy");
-  console.log("  network      ", ELYSIUM.name, `(${chainId})`);
-  console.log("  deployer     ", deployer.address, `${ethers.formatEther(balance)} HYPE`);
+  console.log("\nInkGains order book deploy");
+  console.log("  network      ", INK.name, `(${chainId})`);
+  console.log("  deployer     ", deployer.address, `${ethers.formatEther(balance)} ${INK.gas}`);
   console.log("  owner        ", owner);
   console.log("  keeper       ", keeper);
   console.log("  fee          ", `${feeBps / 100}% to ${feeRecipient}`);
   console.log("  swap router  ", UNISWAP.universalRouter, "(Uniswap UniversalRouter, fixed forever)");
 
-  if (balance === 0n) fail("The deployer wallet has no HYPE for gas on Elysium.");
+  if (balance === 0n) fail(`The deployer wallet has no ${INK.gas} for gas on Ink.`);
   if (keeper.toLowerCase() === deployer.address.toLowerCase())
     console.warn("\n⚠ The keeper is the same wallet as the deployer/owner. A separate keeper wallet is safer.");
 
   if ((await ethers.provider.getCode(UNISWAP.universalRouter)) === "0x") fail("No contract at the UniversalRouter address.");
   if ((await ethers.provider.getCode(UNISWAP.v4PoolManager)) === "0x") fail("No contract at the Uniswap v4 PoolManager address.");
+  if ((await ethers.provider.getCode(UNISWAP.v3Factory)) === "0x") fail("No contract at the Uniswap v3 factory address.");
 
   console.log("\nChecking tokens on-chain…");
   type T = { ticker: string; symbol: string; name: string; address: string; decimals: number };
-  const tokens: T[] = [];
-  for (const t of [{ ticker: "USDC", ...USDC }, ...STOCKS]) {
-    if ((await ethers.provider.getCode(t.address)) === "0x") fail(`${t.symbol}: no contract at ${t.address}`);
+  async function check(t: { ticker: string; symbol: string; name: string; address: string }): Promise<T | string> {
+    if (!ethers.isAddress(t.address) || (await ethers.provider.getCode(t.address)) === "0x") return `no contract at ${t.address}`;
     const c = new ethers.Contract(t.address, ERC20, ethers.provider);
-    const [symbol, name, decimals] = await Promise.all([c.symbol(), c.name().catch(() => t.name), c.decimals()]);
-    if (String(symbol).toLowerCase() !== t.symbol.toLowerCase())
-      fail(`${t.address} reports symbol "${symbol}", expected ${t.symbol}. Check scripts/lib/elysium.ts.`);
-    tokens.push({ ticker: t.ticker, symbol: String(symbol), name: t.name, address: ethers.getAddress(t.address), decimals: Number(decimals) });
-    console.log(`  ✔ ${String(symbol).padEnd(7)} ${t.address}  ${decimals} decimals  (${name})`);
+    const [symbol, decimals] = await Promise.all([c.symbol(), c.decimals()]).catch(() => ["", -1]);
+    if (String(symbol).toLowerCase() !== t.symbol.toLowerCase()) return `${t.address} reports symbol "${symbol}", expected ${t.symbol}`;
+    return { ticker: t.ticker, symbol: String(symbol), name: t.name, address: ethers.getAddress(t.address), decimals: Number(decimals) };
   }
-  const usdc = tokens[0];
-  const stocks = tokens.slice(1);
+  const st = await check({ ticker: STABLE.symbol, ...STABLE });
+  if (typeof st === "string") fail(`${STABLE.symbol}: ${st}. Check scripts/lib/ink.ts.`);
+  if (st.decimals !== STABLE.decimals) fail(`${STABLE.symbol} has ${st.decimals} decimals on-chain, expected ${STABLE.decimals}.`);
+  const stable = st;
+  console.log(`  ✔ ${stable.symbol.padEnd(7)} ${stable.address}  ${stable.decimals} decimals  (${STABLE.name}, what orders pay out in)`);
+  const stocks: T[] = [];
+  for (const s of STOCKS) {
+    const r = await check(s);
+    if (typeof r === "string") {
+      console.warn(`  ⚠ ${s.symbol}: ${r}. Skipped (fix its address in scripts/lib/ink.ts to add it).`);
+      continue;
+    }
+    stocks.push(r);
+    console.log(`  ✔ ${r.symbol.padEnd(7)} ${r.address}  ${r.decimals} decimals  (${s.name})`);
+  }
+  if (stocks.length === 0) fail("None of the stock tokens checked out on-chain. Check scripts/lib/ink.ts.");
+  const tokens: T[] = [stable, ...stocks];
 
   // ---------------------------------------------------------------- deploy
-  console.log("\nDeploying ElyGainsOrderBook…");
+  console.log("\nDeploying InkGainsOrderBook…");
   const args = [deployer.address, UNISWAP.universalRouter, keeper, feeRecipient, feeBps] as const;
-  const Book = await ethers.getContractFactory("ElyGainsOrderBook");
+  const Book = await ethers.getContractFactory("InkGainsOrderBook");
   const book = await Book.deploy(...args);
   const deployTx = book.deploymentTransaction()!;
   await book.waitForDeployment();
   const receipt = await deployTx.wait(1);
   const address = await book.getAddress();
   console.log(`  ✔ deployed at ${address}`);
-  console.log(`    ${ELYSIUM.explorer}/address/${address}`);
+  console.log(`    ${INK.explorer}/address/${address}`);
 
   // Approve pools BEFORE allow-listing tokens: no order can exist yet, so they're usable at once.
   // (Pools added after the first order wait 24h.)
   console.log("\nApproving Uniswap pools…");
-  const approved = await approvePools(ethers, book as any, ethers.provider, stocks, usdc.address);
+  const { count: approved, sellable } = await approvePools(ethers, book as any, ethers.provider, stocks, stable.address);
   if (approved === 0)
     console.warn("  ⚠ No pools approved. Orders can't execute until you add pools (scripts/v4-pools.json) and run: npm run pools");
+  // Only list stocks that can actually be sold, so nobody locks tokens in an order that can't fill.
+  for (const s of stocks.filter((t) => !sellable.has(t.address.toLowerCase())))
+    console.warn(`  ⚠ ${s.symbol}: no Uniswap pool to ${stable.symbol} found, not listed. Add a pool later, then: npm run pools`);
+  const listed = stocks.filter((t) => sellable.has(t.address.toLowerCase()));
+  if (listed.length === 0) fail("No stock has a usable Uniswap pool, so nothing could be sold. Nothing was allow-listed.");
+  tokens.splice(1, tokens.length - 1, ...listed);
 
   console.log("\nAllow-listing tokens…");
   for (const t of tokens) {
@@ -115,7 +134,7 @@ async function main() {
   // ---------------------------------------------------------------- export for the website
   const outDir = path.resolve(__dirname, "../../src/lib/contracts");
   const deployment = {
-    network: ELYSIUM.name,
+    network: INK.name,
     chainId: Number(chainId),
     orderBook: address,
     swapRouter: UNISWAP.universalRouter,
@@ -123,20 +142,20 @@ async function main() {
     owner: ethers.getAddress(owner),
     feeRecipient: ethers.getAddress(feeRecipient),
     feeBps,
-    usdc: usdc.address,
-    tokens: Object.fromEntries(stocks.map((s) => [s.ticker, s])),
+    stable: { symbol: stable.symbol, name: STABLE.name, address: stable.address, decimals: stable.decimals },
+    tokens: Object.fromEntries(listed.map((s) => [s.ticker, s])),
     constructorArgs: [...args],
     deployBlock: receipt?.blockNumber ?? null,
     deployTx: deployTx.hash,
     deployedAt: new Date().toISOString(),
   };
   fs.writeFileSync(path.join(outDir, "deployed-orderbook.json"), JSON.stringify(deployment, null, 2) + "\n");
-  const artifact = await hre.artifacts.readArtifact("ElyGainsOrderBook");
-  fs.writeFileSync(path.join(outDir, "ElyGainsOrderBook.json"), JSON.stringify({ abi: artifact.abi }, null, 2) + "\n");
+  const artifact = await hre.artifacts.readArtifact("InkGainsOrderBook");
+  fs.writeFileSync(path.join(outDir, "InkGainsOrderBook.json"), JSON.stringify({ abi: artifact.abi }, null, 2) + "\n");
   console.log("\nSaved src/lib/contracts/deployed-orderbook.json for the website.");
 
   // Standard JSON input, for verifying by hand on the explorer if the automatic route fails.
-  const buildInfo = await hre.artifacts.getBuildInfo("contracts/ElyGainsOrderBook.sol:ElyGainsOrderBook");
+  const buildInfo = await hre.artifacts.getBuildInfo("contracts/InkGainsOrderBook.sol:InkGainsOrderBook");
   if (buildInfo) {
     fs.writeFileSync(path.resolve(__dirname, "../standard-input.json"), JSON.stringify(buildInfo.input));
     console.log(`Saved contracts/standard-input.json (compiler v${buildInfo.solcLongVersion}) for manual verification.`);
@@ -144,13 +163,13 @@ async function main() {
 
   // ---------------------------------------------------------------- verify
   if (process.env.VERIFY_SKIP === "1") {
-    console.log("\nSkipped verification. Run later with:\n  npm run verify:orderbook");
+    console.log("\nSkipped verification. Run later with:\n  npm run verify");
   } else {
     console.log("\nVerifying source on the explorer…");
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        await hre.run("verify:verify", { address, constructorArguments: [...args] });
-        console.log(`  ✔ verified: ${ELYSIUM.explorer}/address/${address}`);
+        await hre.run("verify:verify", { address, contract: "contracts/InkGainsOrderBook.sol:InkGainsOrderBook", constructorArguments: [...args] });
+        console.log(`  ✔ verified: ${INK.explorer}/address/${address}?tab=contract`);
         break;
       } catch (e: any) {
         const msg = String(e?.message || e);
@@ -161,7 +180,7 @@ async function main() {
         if (attempt === 3) {
           console.warn(
             `  ⚠ automatic verification didn't work (${msg.split("\n")[0]}).\n` +
-              "    Your contract is deployed and works. To verify by hand, see contracts/DEPLOY.md (\"Verify by hand\")."
+              "    Your contract is deployed and works. Verify it later with: npm run verify"
           );
           break;
         }

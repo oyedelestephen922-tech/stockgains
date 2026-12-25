@@ -24,10 +24,10 @@ import { MeetGainsSection } from "@/components/landing/meet-gains-section";
 const wrap = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";
 
 const STEPS = [
-  { k: "01 · PICK", t: "Choose a stock", b: "Pick an xStock you hold on Elysium, like wNVDAx." },
+  { k: "01 · PICK", t: "Choose a stock", b: "Pick an xStock you hold on Ink, like wNVDAx." },
   { k: "02 · SET", t: "Set your gain", b: "Tap +5% to +25% or type the exact price you want to sell at." },
   { k: "03 · WATCH", t: "Let it trigger", b: "The keeper watches the Uniswap price for you, around the clock." },
-  { k: "04 · TAKE", t: "Take the profit", b: "At your target it sells, and USDC lands straight in your wallet." },
+  { k: "04 · TAKE", t: "Take the profit", b: "At your target it sells, and USDG lands straight in your wallet." },
 ];
 
 const reveal = { initial: { opacity: 0, y: 16 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true, margin: "-80px" }, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } } as const;
@@ -53,14 +53,14 @@ export default function HomePage() {
               <span className="block">You take <span className="text-primary">the gain.</span></span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-              Choose a tokenized stock on Elysium, set your profit target, and ElyGains sells it through Uniswap the moment the market pays your price, straight to your wallet in USDC.
+              Choose a tokenized stock on Ink, set your profit target, and InkGains sells it through Uniswap the moment the market pays your price, straight to your wallet in USDG.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/gain-orders/new" className={buttonVariants({ size: "lg" })}>Set a gain</Link>
               <a href="#how" className={buttonVariants({ size: "lg", variant: "outline" })}>How a gain order works</a>
             </div>
             <p className="mt-6 text-xs text-muted tabular">
-              {stocks.length || 2} xStocks on Elysium · presets +5% to +25% · cancel any time
+              {stocks.length || 3} xStocks on Ink · presets +5% to +25% · cancel any time
             </p>
           </div>
           <div>
@@ -78,7 +78,7 @@ export default function HomePage() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-bold sm:text-3xl">Live stocks</h2>
-            <p className="mt-1 text-sm text-muted">Tap a preset to set your gain. {stockService.source.simulated ? "Prices are a simulated demo feed." : "Live xStock prices from Hyperliquid."}</p>
+            <p className="mt-1 text-sm text-muted">Tap a preset to set your gain. {stockService.source.simulated ? "Prices are a simulated demo feed." : "Live xStock prices from Uniswap on Ink."}</p>
           </div>
           <Link href="/stocks" className="inline-flex items-center gap-1 text-sm font-semibold text-primary">All stocks <ArrowRight className="h-4 w-4" /></Link>
         </div>
@@ -183,7 +183,7 @@ export default function HomePage() {
       <section className="border-t border-border">
         <div className={cn(wrap, "grid gap-px py-14 sm:grid-cols-3")}>
           {[
-            ["Your keys stay yours", "ElyGains never asks for a seed phrase. Your wallet signs each order."],
+            ["Your keys stay yours", "InkGains never asks for a seed phrase. Your wallet signs each order."],
             ["Cancel any time", "Your shares sit in the order book until they sell. Cancel and they come straight back, even if the contract is paused."],
             ["Never below your target", "The contract refuses to sell for less than your price. If the market never gets there, nothing sells."],
           ].map(([t, b]) => (
@@ -208,11 +208,11 @@ export default function HomePage() {
         <div className={cn(wrap, "flex flex-col gap-4 py-8 text-xs text-muted md:flex-row md:items-center")}>
           <div className="flex items-center gap-2.5">
             <SGLogo size={24} duration={6} />
-            <span className="font-display font-semibold text-fg">ELYGAINS</span>
+            <span className="font-display font-semibold text-fg">INKGAINS</span>
             <span>Stocks in. Gains out.</span>
           </div>
           <p className="md:ml-auto md:max-w-xl md:text-right">
-            Independent software, not affiliated with Kinetiq, xStocks, Uniswap or any stock issuer. Smart contracts are unaudited. Prices can move either way; a target may never be reached. Nothing here is investment advice.
+            Independent software, not affiliated with Ink, Kraken, xStocks, Paxos, Uniswap or any stock issuer. Smart contracts are unaudited. Prices can move either way; a target may never be reached. Nothing here is investment advice.
           </p>
         </div>
       </footer>
