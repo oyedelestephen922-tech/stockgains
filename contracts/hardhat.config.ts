@@ -58,7 +58,8 @@ const config: HardhatUserConfig = {
       },
     ],
   },
-  sourcify: { enabled: false },
+  // Sourcify: open verification service; the Ink explorer (Blockscout) shows Sourcify-verified code.
+  sourcify: { enabled: true },
   paths: {
     sources: "./contracts",
     tests: "./test",
