@@ -4,6 +4,7 @@
  * that way, so they're listed in scripts/v4-pools.json; each one is checked on-chain
  * (it must exist and have liquidity) before it's approved.
  */
+import { readRetry } from "./retry";
 import * as fs from "fs";
 import * as path from "path";
 import type { Contract, Provider } from "ethers";
@@ -78,8 +79,8 @@ export async function approvePools(
       }
       if (pool === ZERO) continue;
       found.add(pairKey(a, b));
-      const id = await book.v3PoolId(a, b, fee);
-      if ((await book.poolUsableFrom(id)) !== 0n) continue;
+      const id = await readRetry(() => book.v3PoolId(a, b, fee));
+      if ((await readRetry(() => book.poolUsableFrom(id))) !== 0n) continue;
       await (await book.announceV3Pool(a, b, fee)).wait();
       log(`  ✔ v3 ${label} ${fee / 10000}% pool ${pool}`);
       count++;
@@ -94,8 +95,8 @@ export async function approvePools(
       continue;
     }
     found.add(pairKey(key.currency0, key.currency1));
-    const id = await book.v4PoolId(key);
-    if ((await book.poolUsableFrom(id)) !== 0n) continue;
+    const id = await readRetry(() => book.v4PoolId(key));
+    if ((await readRetry(() => book.poolUsableFrom(id))) !== 0n) continue;
     await (await book.announceV4Pool(key)).wait();
     log(`  ✔ v4 ${name} fee ${p.fee} spacing ${p.tickSpacing}${key.hooks !== ZERO ? ` hooks ${key.hooks}` : ""}`);
     count++;

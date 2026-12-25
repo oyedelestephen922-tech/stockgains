@@ -16,6 +16,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { approvePools } from "./lib/pools";
 import { INK, STABLE, STOCKS, UNISWAP } from "./lib/ink";
+import { readRetry, waitUntilLive } from "./lib/retry";
 
 const { ethers } = hre;
 
@@ -96,15 +97,43 @@ async function main() {
   const tokens: T[] = [stable, ...stocks];
 
   // ---------------------------------------------------------------- deploy
-  console.log("\nDeploying InkGainsOrderBook…");
-  const args = [deployer.address, UNISWAP.universalRouter, keeper, feeRecipient, feeBps] as const;
-  const Book = await ethers.getContractFactory("InkGainsOrderBook");
-  const book = await Book.deploy(...args);
-  const deployTx = book.deploymentTransaction()!;
-  await book.waitForDeployment();
-  const receipt = await deployTx.wait(1);
+  // RESUME_ORDERBOOK=0x... continues setting up an order book that was already deployed
+  // (e.g. if a previous run stopped after the deploy), instead of deploying a second one.
+  const resume = (process.env.RESUME_ORDERBOOK || "").trim();
+  let book: any;
+  let args: readonly [string, string, string, string, number];
+  let deployTxHash = "";
+  let deployBlock: number | null = null;
+  if (resume) {
+    if (!ethers.isAddress(resume)) fail("RESUME_ORDERBOOK isn't a valid address.");
+    console.log(`\nContinuing setup of the order book already deployed at ${resume}…`);
+    book = await ethers.getContractAt("InkGainsOrderBook", resume);
+    await waitUntilLive(ethers.provider, resume, () => book.owner());
+    const [o, r, k, fr, fb] = await Promise.all([
+      readRetry(() => book.owner()), readRetry(() => book.swapRouter()), readRetry(() => book.keeper()),
+      readRetry(() => book.feeRecipient()), readRetry(() => book.feeBps()),
+    ]);
+    if (String(o).toLowerCase() !== deployer.address.toLowerCase()) fail(`That order book is owned by ${o}, not this deployer (${deployer.address}).`);
+    if (String(r).toLowerCase() !== UNISWAP.universalRouter.toLowerCase()) fail(`That order book uses router ${r}, not the Ink UniversalRouter.`);
+    if (String(k).toLowerCase() !== keeper.toLowerCase()) fail(`That order book's keeper is ${k}, but KEEPER_ADDRESS is ${keeper}.`);
+    if (Number(await readRetry(() => book.activeOrderCount())) !== 0) fail("That order book already has orders; set it up with npm run pools instead.");
+    args = [String(o), String(r), String(k), String(fr), Number(fb)] as const;
+    deployTxHash = (process.env.RESUME_DEPLOY_TX || "").trim();
+  } else {
+    console.log("\nDeploying InkGainsOrderBook…");
+    args = [deployer.address, UNISWAP.universalRouter, keeper, feeRecipient, feeBps] as const;
+    const Book = await ethers.getContractFactory("InkGainsOrderBook");
+    book = await Book.deploy(...args);
+    const deployTx = book.deploymentTransaction()!;
+    await book.waitForDeployment();
+    const receipt = await deployTx.wait(2);
+    deployTxHash = deployTx.hash;
+    deployBlock = receipt?.blockNumber ?? null;
+    console.log(`  ✔ deployed at ${await book.getAddress()}`);
+    // The public RPC can lag a few seconds behind a new contract: wait until it answers.
+    await waitUntilLive(ethers.provider, await book.getAddress(), () => book.owner());
+  }
   const address = await book.getAddress();
-  console.log(`  ✔ deployed at ${address}`);
   console.log(`    ${INK.explorer}/address/${address}`);
 
   // Approve pools BEFORE allow-listing tokens: no order can exist yet, so they're usable at once.
@@ -145,8 +174,8 @@ async function main() {
     stable: { symbol: stable.symbol, name: STABLE.name, address: stable.address, decimals: stable.decimals },
     tokens: Object.fromEntries(listed.map((s) => [s.ticker, s])),
     constructorArgs: [...args],
-    deployBlock: receipt?.blockNumber ?? null,
-    deployTx: deployTx.hash,
+    deployBlock,
+    deployTx: deployTxHash,
     deployedAt: new Date().toISOString(),
   };
   fs.writeFileSync(path.join(outDir, "deployed-orderbook.json"), JSON.stringify(deployment, null, 2) + "\n");
