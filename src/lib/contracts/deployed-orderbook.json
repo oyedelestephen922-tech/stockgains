@@ -1,21 +1,49 @@
 {
   "network": "Ink",
   "chainId": 57073,
-  "orderBook": "",
+  "orderBook": "0xb88A571f872B0F52749CED6C0174a86BD9fDAD55",
   "swapRouter": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
-  "keeper": "",
-  "owner": "",
-  "feeRecipient": "",
-  "feeBps": 0,
+  "keeper": "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
+  "owner": "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+  "feeRecipient": "0x06C8568db0D3ab1960048078cb7745DE23B6FBAA",
+  "feeBps": 25,
   "stable": {
     "symbol": "USDG",
     "name": "Global Dollar",
     "address": "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
     "decimals": 6
   },
-  "tokens": {},
-  "constructorArgs": [],
+  "tokens": {
+    "NVDA": {
+      "ticker": "NVDA",
+      "symbol": "wNVDAx",
+      "name": "NVIDIA",
+      "address": "0xa8ddb5Cd96b5222AFe198316E9A57CAA642850D5",
+      "decimals": 18
+    },
+    "TSLA": {
+      "ticker": "TSLA",
+      "symbol": "wTSLAx",
+      "name": "Tesla",
+      "address": "0xc3FdBe3A68EE5dE461D30415a8165cf9Aefe1171",
+      "decimals": 18
+    },
+    "MSTR": {
+      "ticker": "MSTR",
+      "symbol": "wMSTRx",
+      "name": "Strategy",
+      "address": "0x30987adF0B11dc698438a99BA04ec3a1AB2c7EaB",
+      "decimals": 18
+    }
+  },
+  "constructorArgs": [
+    "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+    "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+    "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
+    "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+    0
+  ],
   "deployBlock": null,
   "deployTx": "",
-  "deployedAt": ""
+  "deployedAt": "2026-12-25T15:39:12.596Z"
 }

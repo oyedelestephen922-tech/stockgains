@@ -1,12 +1,18 @@
 {
   "network": "Ink",
   "chainId": 57073,
-  "address": "",
-  "operator": "",
-  "feeBps": 0,
-  "maxPerBuy": "0",
+  "address": "0x06C8568db0D3ab1960048078cb7745DE23B6FBAA",
+  "operator": "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
+  "feeBps": 25,
+  "maxPerBuy": "100000000",
   "gains": "",
-  "constructorArgs": [],
-  "deployTx": "",
-  "deployedAt": ""
+  "constructorArgs": [
+    "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+    "0x661E93cca42AfacB172121EF892830cA3b70F08d",
+    "0xe343167631d89B6Ffc58B88d6b7fB0228795491D",
+    "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
+    "100000000"
+  ],
+  "deployTx": "0x89ddf08a008dcd4942fdff5e633e35f72904f3c81fcfe5a911dad9ff6258ff9c",
+  "deployedAt": "2026-12-25T15:40:38.505Z"
 }
