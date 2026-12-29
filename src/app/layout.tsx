@@ -25,9 +25,9 @@ export const metadata: Metadata = {
     siteName: "StockGains",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "StockGains: take-profit orders for stock tokens on Ink" }],
+    images: [{ url: "/og-stockgains.png", width: 1200, height: 630, alt: "StockGains: take-profit orders for stock tokens on Ink" }],
   },
-  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og.png"] },
+  twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og-stockgains.png"] },
 };
 
 export const viewport: Viewport = {
