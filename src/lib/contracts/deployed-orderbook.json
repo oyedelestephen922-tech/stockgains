@@ -1,11 +1,11 @@
 {
   "network": "Ink",
   "chainId": 57073,
-  "orderBook": "0xb88A571f872B0F52749CED6C0174a86BD9fDAD55",
+  "orderBook": "0x3D8C60CFAB4Db934039ba0ef82218fefca7883D8",
   "swapRouter": "0x661E93cca42AfacB172121EF892830cA3b70F08d",
-  "keeper": "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
-  "owner": "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
-  "feeRecipient": "0x06C8568db0D3ab1960048078cb7745DE23B6FBAA",
+  "keeper": "0xf3753Bc3D9EB32d9F4Bd3B8A58C6b62636AF9c2c",
+  "owner": "0x58Be8940b9C035b8B7D35BA93EC9f88AFD2Abb49",
+  "feeRecipient": "0xF4c9F93454D11CE06914f78b90f47bFf0852BcAD",
   "feeBps": 25,
   "stable": {
     "symbol": "USDG",
@@ -37,13 +37,13 @@
     }
   },
   "constructorArgs": [
-    "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+    "0x58Be8940b9C035b8B7D35BA93EC9f88AFD2Abb49",
     "0x661E93cca42AfacB172121EF892830cA3b70F08d",
-    "0xe2247e4e4751d13920550fFDD4de180808Ce0eab",
-    "0xd8f0614BA20acc239E549fFFcE2954C326d1B08d",
+    "0xf3753Bc3D9EB32d9F4Bd3B8A58C6b62636AF9c2c",
+    "0x58Be8940b9C035b8B7D35BA93EC9f88AFD2Abb49",
     0
   ],
-  "deployBlock": null,
-  "deployTx": "",
-  "deployedAt": "2026-12-25T15:39:12.596Z"
+  "deployBlock": 65050163,
+  "deployTx": "0xc6e90178d1a8c3f1348e2f4134fc131b92b66d5fc01dd00460ca50b93e58072d",
+  "deployedAt": "2026-12-29T12:49:59.242Z"
 }
