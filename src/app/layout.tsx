@@ -9,23 +9,23 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL && !process.env.NEXT_PUBLIC_SITE_URL.includes("localhost")
     ? process.env.NEXT_PUBLIC_SITE_URL
     : "https://elygains.lol";
-const TITLE = "InkGains — Set your gain. Take profit automatically.";
+const TITLE = "StockGains — Set your gain. Take profit automatically.";
 const DESCRIPTION =
-  "Take-profit orders for tokenized stocks on Ink. Choose an xStock, set your target, and InkGains sells through Uniswap when it's reached.";
+  "Take-profit orders for tokenized stocks on Ink. Choose an xStock, set your target, and StockGains sells through Uniswap when it's reached.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: TITLE, template: "%s · InkGains" },
+  title: { default: TITLE, template: "%s · StockGains" },
   description: DESCRIPTION,
-  applicationName: "InkGains",
+  applicationName: "StockGains",
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
   openGraph: {
     type: "website",
     url: "/",
-    siteName: "InkGains",
+    siteName: "StockGains",
     title: TITLE,
     description: DESCRIPTION,
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "InkGains: take-profit orders for stock tokens on Ink" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "StockGains: take-profit orders for stock tokens on Ink" }],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og.png"] },
 };

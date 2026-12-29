@@ -40,7 +40,7 @@ async function main() {
   const maxPerBuy = ethers.parseUnits(String(process.env.BUYBACK_MAX_PER_BUY || "100"), stable.decimals);
 
   const [deployer] = await ethers.getSigners();
-  const { abi: bookAbi } = JSON.parse(fs.readFileSync(path.join(outDir, "InkGainsOrderBook.json"), "utf8"));
+  const { abi: bookAbi } = JSON.parse(fs.readFileSync(path.join(outDir, "StockGainsOrderBook.json"), "utf8"));
   const book = new ethers.Contract(d.orderBook, bookAbi, deployer);
   const owner: string = await book.owner();
   if (owner.toLowerCase() !== deployer.address.toLowerCase())

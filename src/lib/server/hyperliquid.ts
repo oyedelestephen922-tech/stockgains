@@ -1,4 +1,4 @@
-// Server-only price client for InkGains.
+// Server-only price client for StockGains.
 // Live prices: the stock's Uniswap pool on Ink (src/lib/server/ink-prices.ts), the market
 // orders actually sell into. History and previous close: Hyperliquid's public spot markets
 // for the same xStock, where one exists (e.g. "@702" = NVIDIA xStock). No API keys needed.

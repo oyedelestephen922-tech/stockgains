@@ -1,5 +1,5 @@
 /**
- * InkGains keeper: executes gain orders once the market can pay their target.
+ * StockGains keeper: executes gain orders once the market can pay their target.
  *
  *   npm run keeper
  *
@@ -42,9 +42,9 @@ async function main() {
   const d = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/deployed-orderbook.json"), "utf8"));
   const { chainId } = await ethers.provider.getNetwork();
   if (Number(chainId) !== INK.chainId) throw new Error(`Connected to chain ${chainId}, expected Ink (${INK.chainId}).`);
-  if (!d.orderBook || d.chainId !== INK.chainId) throw new Error("No InkGains order book deployed on Ink yet (npm run deploy:orderbook).");
+  if (!d.orderBook || d.chainId !== INK.chainId) throw new Error("No StockGains order book deployed on Ink yet (npm run deploy:orderbook).");
   const stable = d.stable as { symbol: string; decimals: number };
-  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/InkGainsOrderBook.json"), "utf8"));
+  const { abi } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../src/lib/contracts/StockGainsOrderBook.json"), "utf8"));
   const book = new ethers.Contract(d.orderBook, abi, wallet);
 
   const onChainKeeper: string = await book.keeper();

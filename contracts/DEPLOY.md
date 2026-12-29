@@ -1,12 +1,11 @@
-# Deploying InkGains on Ink
+# Deploying StockGains on Ink
 
 You deploy with **your own wallets**. Private keys only ever live in `contracts\.env` on your
 computer. That file is git-ignored. Never paste a key in chat, on GitHub, or in Vercel.
 
-You need two **new** wallets:
+You need two wallets, which `npm run new-wallet` creates for you (step 3):
 - **Deployer wallet**: becomes the contract owner. Needs a little **ETH on Ink** for gas.
 - **Keeper wallet**: executes orders and buybacks. Also needs a little ETH on Ink.
-  For the deploy you only need its **address**.
 
 To get ETH on Ink, bridge it from Ethereum or another L2 (for example with the official
 bridge linked from inkonchain.com, or Relay).
@@ -41,26 +40,19 @@ npm test
 
 All tests should pass.
 
-## 3. Fill in your .env with the NEW wallets
-
-Start from a clean file (this replaces your old Elysium settings):
+## 3. Create your NEW wallets (on this computer)
 
 ```
-copy /Y .env.example .env
-```
-```
-notepad .env
+npm run new-wallet
 ```
 
-Set:
+This creates a new **deployer** wallet and a new **keeper** wallet right here on your computer
+and writes their keys into `contracts\.env` (never shown on screen, never uploaded). It prints
+only the two public addresses. If `.env` already had wallets, it's backed up first as
+`contracts\.env.backup-<date>` so you never lose access to older contracts. The 12-word recovery
+phrases are saved in `contracts\.env.recovery`: keep that file private.
 
-```
-DEPLOYER_PRIVATE_KEY=your NEW deployer private key
-KEEPER_ADDRESS=0x...your NEW keeper wallet ADDRESS
-KEEPER_PRIVATE_KEY=your NEW keeper private key
-```
-
-Leave `FEE_BPS=0`, `BUYBACK_FEE_BPS=25` and `GAINS_ADDRESS=` (empty) as they are. Save and close.
+Send a little **ETH on Ink** to **both** printed addresses (about $5–10 each is plenty for gas).
 
 Check the deployer is set up:
 
@@ -80,7 +72,7 @@ The script:
 1. Refuses to run without your key, on the wrong chain, or with no ETH for gas.
 2. Checks USDG and the stock tokens on-chain (address, symbol, decimals). A stock that doesn't
    check out is skipped, never guessed.
-3. Deploys `InkGainsOrderBook` with the Uniswap UniversalRouter fixed forever.
+3. Deploys `StockGainsOrderBook` with the Uniswap UniversalRouter fixed forever.
 4. Finds the Uniswap v3 pools for each stock (with USDG, or via WETH) and approves them.
 5. Allow-lists the tokens and saves `src\lib\contracts\deployed-orderbook.json` for the website.
 6. Verifies the source on the Ink explorer.
@@ -111,7 +103,7 @@ cd ..
 git add src/lib/contracts
 ```
 ```
-git commit -m "InkGains contracts deployed on Ink"
+git commit -m "StockGains contracts deployed on Ink"
 ```
 ```
 git push
@@ -156,7 +148,7 @@ keeper; it buys and burns every hour once at least 5 USDG has collected.
 ## Orders pay out in USDG
 
 On Ink, the tokenized-stock liquidity (the Ink Foundation's Uniswap pools) is quoted in
-**USDG** (Global Dollar, issued by Paxos), so InkGains orders sell into USDG. USDG is a regular
+**USDG** (Global Dollar, issued by Paxos), so StockGains orders sell into USDG. USDG is a regular
 1:1 US-dollar stablecoin and can be swapped to USDC on Ink.
 
 ## Adding more stocks

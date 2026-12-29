@@ -1,6 +1,6 @@
-# InkGains
+# StockGains
 
-**Take-profit orders for tokenized stocks on Ink.** Pick a wrapped xStock you hold (like wNVDAx), set your target price, and InkGains sells it through Uniswap the moment the market pays your price, sending USDG (Paxos's Global Dollar) straight to your wallet.
+**Take-profit orders for tokenized stocks on Ink.** Pick a wrapped xStock you hold (like wNVDAx), set your target price, and StockGains sells it through Uniswap the moment the market pays your price, sending USDG (Paxos's Global Dollar) straight to your wallet.
 
 Built with Next.js 14, React, TypeScript, Tailwind CSS, Framer Motion, Recharts, wagmi/viem and Supabase. Contracts in `contracts/` (Hardhat).
 
@@ -72,7 +72,7 @@ The **Connect wallet** button works with any browser wallet: MetaMask, Rabby, Co
 
 If your wallet doesn't know Ink yet, pressing **Switch to Ink** asks it to add it. Users need a little ETH on Ink for gas: https://support.kraken.com/articles/bridge-coins-on-ink
 
-**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`), "Set gain" places a real order: your xStock tokens are held by the `InkGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDG. The keeper (`npm run keeper` in `contracts`) executes them. Until it's deployed, orders are signed and watched in the app only.
+**On-chain gain orders:** once the order book is deployed (see `contracts/DEPLOY.md`), "Set gain" places a real order: your xStock tokens are held by the `StockGainsOrderBook` contract and sold through Uniswap only when you'd receive at least your target in USDG. The keeper (`npm run keeper` in `contracts`) executes them. Until it's deployed, orders are signed and watched in the app only.
 
 ## How the code is organised
 

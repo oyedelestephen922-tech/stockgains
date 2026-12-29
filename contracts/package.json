@@ -1,8 +1,8 @@
 {
-  "name": "inkgains-contracts",
+  "name": "stockgains-contracts",
   "version": "1.0.0",
   "private": true,
-  "description": "InkGains take-profit order book for tokenized stocks on Ink",
+  "description": "StockGains take-profit order book for tokenized stocks on Ink",
   "scripts": {
     "compile": "hardhat compile",
     "test": "hardhat test",
@@ -13,7 +13,9 @@
     "deploy:buyback": "hardhat run scripts/deploy-buyback.ts --network ink",
     "buyback:gains": "hardhat run scripts/buyback-set-gains.ts --network ink",
     "verify": "hardhat run scripts/verify-orderbook.ts --network ink",
-    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network ink"
+    "verify:orderbook": "hardhat run scripts/verify-orderbook.ts --network ink",
+    "new-wallet": "node scripts/new-wallet.js",
+    "new": "node scripts/new-wallet.js"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^5.0.0",

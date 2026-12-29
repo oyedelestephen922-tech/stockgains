@@ -42,9 +42,9 @@ function TopNav() {
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-[1400px] items-center gap-4 px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="InkGains home">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="StockGains home">
           <SGLogo size={32} />
-          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">INKGAINS</span>
+          <span className="font-display text-[14px] font-bold tracking-tight sm:text-[15px]">STOCKGAINS</span>
         </Link>
 
         <nav className="ml-2 hidden items-center gap-0.5 lg:flex" aria-label="Main">

@@ -236,7 +236,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
                       ? `Checking your ${tokenSymbol} balance…`
                       : held > 0
                         ? `You hold ${round2(held)} ${tokenSymbol} in your wallet on ${activeChain.name}.`
-                        : `You don't hold any ${tokenSymbol} on ${activeChain.name} yet. Get some first (for example on Uniswap), then set your gain. InkGains only sells tokens you already have.`
+                        : `You don't hold any ${tokenSymbol} on ${activeChain.name} yet. Get some first (for example on Uniswap), then set your gain. StockGains only sells tokens you already have.`
                   : held > 0
                     ? `You hold ${held} ${stock.symbol}; ${round2(free)} are free for a new gain order. (Sample portfolio)`
                     : `Sample mode: set up a practice gain order. On-chain orders need ${tokenSymbol} in your wallet.`}
@@ -286,7 +286,7 @@ export function GainOrderFlow({ initialSymbol }: { initialSymbol?: string }) {
               </div>
               <p className="mt-4 text-xs leading-relaxed text-muted">
                 {isVaultConfigured ? (
-                  <>Your {shares} {stock.symbol} are held by the InkGains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDG (your target{feeNote}), they&apos;re sold and the USDG goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
+                  <>Your {shares} {stock.symbol} are held by the StockGains order book contract. When Uniswap on {activeChain.name} can pay at least {formatUSD(estimatedProceeds(shares, target))} in USDG (your target{feeNote}), they&apos;re sold and the USDG goes straight to your wallet. It never sells for less. If the market doesn&apos;t get there, nothing happens. Cancel any time to get your shares back.</>
                 ) : (
                   <>When {stock.symbol} trades at or above {formatUSD(target)}, a take-profit sell for {shares} shares is triggered. Fills can differ from the target, and the price may never reach it. The order stays active until it triggers or you cancel it. Your wallet signs to authorise it (free, no funds move).</>
                 )}

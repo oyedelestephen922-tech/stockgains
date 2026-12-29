@@ -1,5 +1,5 @@
 /**
- * Deploy the InkGains order book to Ink with YOUR wallets.
+ * Deploy the StockGains order book to Ink with YOUR wallets.
  *
  *   npm run deploy:orderbook
  *
@@ -53,7 +53,7 @@ async function main() {
   if (!Number.isInteger(feeBps) || feeBps < 0 || feeBps > 100) fail("FEE_BPS must be a whole number from 0 to 100.");
 
   const balance = await ethers.provider.getBalance(deployer.address);
-  console.log("\nInkGains order book deploy");
+  console.log("\nStockGains order book deploy");
   console.log("  network      ", INK.name, `(${chainId})`);
   console.log("  deployer     ", deployer.address, `${ethers.formatEther(balance)} ${INK.gas}`);
   console.log("  owner        ", owner);
@@ -107,7 +107,7 @@ async function main() {
   if (resume) {
     if (!ethers.isAddress(resume)) fail("RESUME_ORDERBOOK isn't a valid address.");
     console.log(`\nContinuing setup of the order book already deployed at ${resume}…`);
-    book = await ethers.getContractAt("InkGainsOrderBook", resume);
+    book = await ethers.getContractAt("StockGainsOrderBook", resume);
     await waitUntilLive(ethers.provider, resume, () => book.owner());
     const [o, r, k, fr, fb] = await Promise.all([
       readRetry(() => book.owner()), readRetry(() => book.swapRouter()), readRetry(() => book.keeper()),
@@ -120,9 +120,9 @@ async function main() {
     args = [String(o), String(r), String(k), String(fr), Number(fb)] as const;
     deployTxHash = (process.env.RESUME_DEPLOY_TX || "").trim();
   } else {
-    console.log("\nDeploying InkGainsOrderBook…");
+    console.log("\nDeploying StockGainsOrderBook…");
     args = [deployer.address, UNISWAP.universalRouter, keeper, feeRecipient, feeBps] as const;
-    const Book = await ethers.getContractFactory("InkGainsOrderBook");
+    const Book = await ethers.getContractFactory("StockGainsOrderBook");
     book = await Book.deploy(...args);
     const deployTx = book.deploymentTransaction()!;
     await book.waitForDeployment();
@@ -179,12 +179,12 @@ async function main() {
     deployedAt: new Date().toISOString(),
   };
   fs.writeFileSync(path.join(outDir, "deployed-orderbook.json"), JSON.stringify(deployment, null, 2) + "\n");
-  const artifact = await hre.artifacts.readArtifact("InkGainsOrderBook");
-  fs.writeFileSync(path.join(outDir, "InkGainsOrderBook.json"), JSON.stringify({ abi: artifact.abi }, null, 2) + "\n");
+  const artifact = await hre.artifacts.readArtifact("StockGainsOrderBook");
+  fs.writeFileSync(path.join(outDir, "StockGainsOrderBook.json"), JSON.stringify({ abi: artifact.abi }, null, 2) + "\n");
   console.log("\nSaved src/lib/contracts/deployed-orderbook.json for the website.");
 
   // Standard JSON input, for verifying by hand on the explorer if the automatic route fails.
-  const buildInfo = await hre.artifacts.getBuildInfo("contracts/InkGainsOrderBook.sol:InkGainsOrderBook");
+  const buildInfo = await hre.artifacts.getBuildInfo("contracts/StockGainsOrderBook.sol:StockGainsOrderBook");
   if (buildInfo) {
     fs.writeFileSync(path.resolve(__dirname, "../standard-input.json"), JSON.stringify(buildInfo.input));
     console.log(`Saved contracts/standard-input.json (compiler v${buildInfo.solcLongVersion}) for manual verification.`);
@@ -197,7 +197,7 @@ async function main() {
     console.log("\nVerifying source on the explorer…");
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
-        await hre.run("verify:verify", { address, contract: "contracts/InkGainsOrderBook.sol:InkGainsOrderBook", constructorArguments: [...args] });
+        await hre.run("verify:verify", { address, contract: "contracts/StockGainsOrderBook.sol:StockGainsOrderBook", constructorArguments: [...args] });
         console.log(`  ✔ verified: ${INK.explorer}/address/${address}?tab=contract`);
         break;
       } catch (e: any) {

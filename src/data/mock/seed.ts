@@ -151,7 +151,7 @@ export function buildSeed(userId: string, priceOf: (symbol: string) => number | 
     {
       id: "ntf_welcome",
       userId,
-      title: "Welcome to InkGains",
+      title: "Welcome to StockGains",
       body: "This is a sample portfolio to explore. Prices are live; nothing here is a real order. Connect a wallet to place real ones.",
       read: false,
       createdAt: daysAgo(0, 1),
