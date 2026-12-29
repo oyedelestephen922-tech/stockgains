@@ -138,7 +138,7 @@ export function GainStoreProvider({ children }: { children: React.ReactNode }) {
 
   const stocks = useMemo(() => stockService.enrich(quotes, positions, orders), [quotes, positions, orders]);
 
-  // On-chain orders follow the InkGains contract: they show as sold or cancelled only
+  // On-chain orders follow the StockGains contract: they show as sold or cancelled only
   // when the contract says so, with the USDG it really paid.
   useEffect(() => {
     if (!user || !ready || !settings) return;

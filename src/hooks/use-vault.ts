@@ -17,7 +17,7 @@ import { activeChain } from "@/lib/chains";
 type Address = `0x${string}`;
 
 /**
- * Talks to the InkGains order book on Ink.
+ * Talks to the StockGains order book on Ink.
  * Your stock tokens are held by the contract until the market pays your target
  * (then you receive USDG) or you cancel (then they come straight back).
  */

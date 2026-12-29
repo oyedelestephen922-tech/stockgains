@@ -53,7 +53,7 @@ export default function HomePage() {
               <span className="block">You take <span className="text-primary">the gain.</span></span>
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-              Choose a tokenized stock on Ink, set your profit target, and InkGains sells it through Uniswap the moment the market pays your price, straight to your wallet in USDG.
+              Choose a tokenized stock on Ink, set your profit target, and StockGains sells it through Uniswap the moment the market pays your price, straight to your wallet in USDG.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/gain-orders/new" className={buttonVariants({ size: "lg" })}>Set a gain</Link>
@@ -183,7 +183,7 @@ export default function HomePage() {
       <section className="border-t border-border">
         <div className={cn(wrap, "grid gap-px py-14 sm:grid-cols-3")}>
           {[
-            ["Your keys stay yours", "InkGains never asks for a seed phrase. Your wallet signs each order."],
+            ["Your keys stay yours", "StockGains never asks for a seed phrase. Your wallet signs each order."],
             ["Cancel any time", "Your shares sit in the order book until they sell. Cancel and they come straight back, even if the contract is paused."],
             ["Never below your target", "The contract refuses to sell for less than your price. If the market never gets there, nothing sells."],
           ].map(([t, b]) => (
@@ -208,7 +208,7 @@ export default function HomePage() {
         <div className={cn(wrap, "flex flex-col gap-4 py-8 text-xs text-muted md:flex-row md:items-center")}>
           <div className="flex items-center gap-2.5">
             <SGLogo size={24} duration={6} />
-            <span className="font-display font-semibold text-fg">INKGAINS</span>
+            <span className="font-display font-semibold text-fg">STOCKGAINS</span>
             <span>Stocks in. Gains out.</span>
           </div>
           <p className="md:ml-auto md:max-w-xl md:text-right">

@@ -12,11 +12,11 @@ interface IUniversalRouterB {
 }
 
 /**
- * @title  InkGains: GainsBuyback
- * @notice Turns InkGains protocol fees into burned $GAINS.
+ * @title  StockGains: GainsBuyback
+ * @notice Turns StockGains protocol fees into burned $GAINS.
  *
  *  The order book sends its fee (a stablecoin: USDG on Ink) here. In this contract that fee
- *  token is called `usdc`. The operator (InkGains keeper) uses it to buy
+ *  token is called `usdc`. The operator (StockGains keeper) uses it to buy
  *  $GAINS on Uniswap and every $GAINS bought is sent to the dead address in the same transaction.
  *
  *  Guarantees, enforced in code:

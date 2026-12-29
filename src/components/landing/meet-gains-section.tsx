@@ -18,7 +18,7 @@ const POINTS = [
   {
     icon: Users,
     title: "The community token",
-    desc: "$GAINS is the community token of InkGains. It's how early users and supporters rally around the project.",
+    desc: "$GAINS is the community token of StockGains. It's how early users and supporters rally around the project.",
   },
   {
     icon: ShieldCheck,
@@ -52,7 +52,7 @@ export function MeetGainsSection() {
             Meet <span className="text-primary">$GAINS</span>
           </h2>
           <p className="mt-4 max-w-2xl text-base text-muted sm:text-lg">
-            The community token behind InkGains on {activeChain.name.replace(" Testnet", "")}.
+            The community token behind StockGains on {activeChain.name.replace(" Testnet", "")}.
           </p>
         </div>
 
@@ -78,7 +78,7 @@ export function MeetGainsSection() {
         <BuybackStats />
 
         <motion.p {...reveal} className="mx-auto mt-10 max-w-2xl text-center text-sm text-muted">
-          Only trust the $GAINS contract address posted by the official InkGains account. Anyone else posting a
+          Only trust the $GAINS contract address posted by the official StockGains account. Anyone else posting a
           &quot;$GAINS&quot; address is not us. Nothing here is financial advice.
         </motion.p>
       </div>

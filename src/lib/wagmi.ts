@@ -23,7 +23,7 @@ export const wagmiConfig = createConfig({
       ? [walletConnect({
           projectId: wcProjectId,
           showQrModal: true,
-          metadata: { name: "InkGains", description: "Take-profit orders for tokenized stocks on Ink.", url: siteUrl, icons: [`${siteUrl}/icon.svg`] },
+          metadata: { name: "StockGains", description: "Take-profit orders for tokenized stocks on Ink.", url: siteUrl, icons: [`${siteUrl}/icon.svg`] },
         })]
       : []),
   ],

@@ -1,5 +1,5 @@
 // Server-only: live xStock prices read straight from Uniswap v3 pools on Ink, the same
-// market InkGains orders sell into. Price is in USDG (a 1:1 US-dollar stablecoin).
+// market StockGains orders sell into. Price is in USDG (a 1:1 US-dollar stablecoin).
 // Uses the public Ink RPC; no API key needed.
 import "server-only";
 import { createPublicClient, http, getAddress, type Address } from "viem";

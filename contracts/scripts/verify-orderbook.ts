@@ -1,5 +1,5 @@
 /**
- * Verify the deployed InkGains contracts on the Ink explorer (Blockscout, no API key needed).
+ * Verify the deployed StockGains contracts on the Ink explorer (Blockscout, no API key needed).
  *   npm run verify
  * Uses the files written by the deploy scripts in src/lib/contracts/.
  */
@@ -47,7 +47,7 @@ async function main() {
   const book = read("deployed-orderbook.json");
   if (!book?.orderBook) throw new Error("deployed-orderbook.json has no order book. Deploy first.");
   if (book.chainId !== INK.chainId) throw new Error(`deployed-orderbook.json is for chain ${book.chainId}, not Ink. Deploy first.`);
-  await verify("InkGainsOrderBook", "contracts/InkGainsOrderBook.sol:InkGainsOrderBook", book.orderBook, book.constructorArgs);
+  await verify("StockGainsOrderBook", "contracts/StockGainsOrderBook.sol:StockGainsOrderBook", book.orderBook, book.constructorArgs);
   const bb = read("deployed-buyback.json");
   if (bb?.address && bb.chainId === INK.chainId)
     await verify("GainsBuyback", "contracts/GainsBuyback.sol:GainsBuyback", bb.address, bb.constructorArgs);

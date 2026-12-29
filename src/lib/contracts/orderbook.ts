@@ -1,5 +1,5 @@
 import { parseUnits } from "viem";
-import OrderBookArtifact from "./InkGainsOrderBook.json";
+import OrderBookArtifact from "./StockGainsOrderBook.json";
 import deployment from "./deployed-orderbook.json";
 
 type Address = `0x${string}`;
@@ -16,7 +16,7 @@ export interface ChainToken {
 
 const isAddress = (a: unknown): a is Address => typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
 
-/** The InkGains order book, written by contracts/scripts/deploy-orderbook.ts. Empty until deployed. */
+/** The StockGains order book, written by contracts/scripts/deploy-orderbook.ts. Empty until deployed. */
 export const ORDER_BOOK = {
   address: (isAddress(deployment.orderBook) ? deployment.orderBook : null) as Address | null,
   chainId: deployment.chainId,

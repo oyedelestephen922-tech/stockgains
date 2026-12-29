@@ -9,7 +9,7 @@ import { WalletPromptProvider } from "@/components/wallet/wallet-prompt";
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const { loading } = useAuth();
   // Brief: only while a previously connected wallet reconnects on page load.
-  if (loading) return <FullScreenLoader label="Loading InkGains" />;
+  if (loading) return <FullScreenLoader label="Loading StockGains" />;
   return (
     <GainStoreProvider>
       <WalletPromptProvider>

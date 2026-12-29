@@ -14,7 +14,7 @@ interface IUniversalRouter {
 }
 
 /**
- * @title  InkGains: InkGainsOrderBook
+ * @title  StockGains: StockGainsOrderBook
  * @notice Take-profit ("gain") orders for tokenized stocks (xStocks) on Ink.
  *
  *  1. A user deposits stock tokens and sets the minimum they will accept for them
@@ -47,7 +47,7 @@ interface IUniversalRouter {
  *
  *  Not audited yet. Get a professional audit before holding significant funds.
  */
-contract InkGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
+contract StockGainsOrderBook is Ownable2Step, Pausable, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     enum Status {

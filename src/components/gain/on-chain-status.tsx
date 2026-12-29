@@ -1,5 +1,5 @@
 "use client";
-// Live status of an order from the InkGains order book contract.
+// Live status of an order from the StockGains order book contract.
 import { useReadContract } from "wagmi";
 import { formatUnits } from "viem";
 import { ORDER_BOOK, ORDER_STATUS, STABLE_DECIMALS } from "@/lib/contracts/orderbook";

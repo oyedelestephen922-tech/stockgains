@@ -1,4 +1,4 @@
-// Stocks tradable on InkGains: Backed's wrapped xStocks on Ink (see contracts/scripts/lib/ink.ts).
+// Stocks tradable on StockGains: Backed's wrapped xStocks on Ink (see contracts/scripts/lib/ink.ts).
 // Live prices come from the stock's Uniswap pool on Ink (the market orders sell into);
 // hlCoin, where set, adds price history from the matching Hyperliquid spot market.
 // basePrice/previousClose are only used by the labelled demo feed when live prices are unavailable.
