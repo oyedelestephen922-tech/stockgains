@@ -1,8 +1,8 @@
 {
   "name": "StockGains",
   "symbol": "GAINS",
-  "address": "",
+  "address": "0xe8c709226e0024c5907edce765c3F158F0e54558",
   "decimals": 18,
   "chainId": 57073,
-  "launchpad": ""
+  "launchpad": "https://www.hookit.fun"
 }
